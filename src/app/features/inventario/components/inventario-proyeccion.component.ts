@@ -20,101 +20,186 @@ export interface ProyeccionMaterial {
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p class="text-[10px] font-extrabold uppercase tracking-widest text-blue-700">SIGO · Inteligencia operativa</p>
-          <h2 class="text-base font-extrabold text-slate-900">{{ pedidos ? 'Recomendación de pedidos' : 'Proyección de consumo' }}</h2>
-          <p class="mt-1 text-xs text-slate-500">Estimación experimental a partir de conteos y movimientos registrados.</p>
+    <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-blue-700">SIGO · Inteligencia operativa</p>
+          <h2 class="mt-1 text-lg font-extrabold text-slate-900">{{ pedidos ? 'Proyección de pedidos' : 'Proyección de uso de materiales' }}</h2>
+          <p class="mt-1 max-w-xl text-sm leading-5 text-slate-500">{{ pedidos ? 'Descubre cuánto pedir para cubrir el consumo y mantener el stock mínimo.' : 'Consulta cuánto se estima utilizar y qué cantidad quedaría disponible.' }}</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          @if (!pedidos) {
-            <select aria-label="Periodo de proyección" [(ngModel)]="mesInterno" (ngModelChange)="reiniciar()"
-              class="rounded-lg border border-slate-200 p-2 text-xs">
-              @for (mes of meses; track mes) { <option [ngValue]="mes">{{ mes }}</option> }
-            </select>
-          }
-          <button type="button" (click)="consultar()" [disabled]="!plazaId || cargando || bloqueado || !periodoValido"
-            class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
-            {{ cargando ? 'Calculando…' : 'Calcular proyección' }}
-          </button>
-        </div>
+        <span class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">Estimaciones · {{ nombrePeriodo(periodo ?? mesInterno) }}</span>
       </div>
-      @if (!periodoValido) {
-        <p class="mt-3 text-xs text-slate-500">El pronóstico admite el mes actual y el siguiente.</p>
-      }
-      @if (error) { <p role="alert" class="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{{ error }}</p> }
-      @if (cargando) { <div aria-label="Calculando proyección" class="mt-4 h-20 animate-pulse rounded-lg bg-slate-100"></div> }
-      @if (consultado && !cargando) {
-        <p class="mt-3 text-xs text-slate-500">Solo se usan meses cerrados con al menos 80% de cobertura de conteos. Los pendientes se muestran por separado; no se da por hecha su recepción. No se envía ningún pedido automáticamente.</p>
-        @if (filas.length === 0) {
-          <p class="py-6 text-center text-sm text-slate-500">No hay materiales disponibles para este contexto.</p>
+
+      <div class="mt-5 flex flex-wrap items-end gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3 sm:p-4">
+        @if (!pedidos) {
+          <label class="min-w-40 flex-1 space-y-1 text-xs font-semibold text-slate-700 sm:flex-none">
+            Periodo de proyección
+            <select [(ngModel)]="mesInterno" (ngModelChange)="reiniciar()" [disabled]="cargando || bloqueado"
+              class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900">
+              @for (mes of meses; track mes) { <option [ngValue]="mes">{{ nombrePeriodo(mes) }}</option> }
+            </select>
+          </label>
         } @else {
-          <div class="mt-3 overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 text-slate-600">
-                <tr>
-                  <th class="p-2">Material / modelo</th><th class="p-2">Consumo del mes</th>
-                  <th class="p-2">Stock / mínimo</th><th class="p-2">Demanda hasta fin de mes</th>
-                  <th class="p-2">Saldo estimado</th><th class="p-2">Pendientes</th>
-                  <th class="p-2">Reposición sugerida</th>
-                  @if (pedidos) { <th class="p-2">Acción</th> }
-                </tr>
-              </thead>
-              <tbody>
-                @for (fila of filas; track fila.productoId) {
-                  <tr class="border-b border-slate-100">
-                    <td class="p-2">
-                      <strong>{{ fila.producto }}</strong> · {{ fila.unidadMedida }}
-                      <div class="text-slate-500">{{ etiqueta(fila) }} · {{ fila.mesesHistorico }} meses consecutivos</div>
-                      @if (fila.mae !== null) { <div class="text-slate-500">MAE mensual: {{ fila.mae | number:'1.0-2' }} · base: {{ fila.maeBaseline | number:'1.0-2' }} ({{ fila.mesesEvaluacion }} meses)</div> }
-                      @if (fila.mesesHistorico < 3) { <div class="text-amber-700">Historial insuficiente</div> }
-                    </td>
-                    <td class="p-2">{{ numero(fila.consumoProyectado) }}</td>
-                    <td class="p-2">{{ numero(fila.stockActual) }} / {{ numero(fila.stockMinimo) }}
-                      @if (!fila.stockVerificado) { <div class="text-amber-700">Stock no verificado o desactualizado</div> }
-                    </td>
-                    <td class="p-2">{{ numero(fila.demandaHastaFin) }}</td>
-                    <td class="p-2" [class.text-rose-700]="fila.stockProyectado !== null && fila.stockProyectado < fila.stockMinimo">{{ numero(fila.stockProyectado) }}</td>
-                    <td class="p-2">{{ numero(fila.pendiente) }}</td>
-                    <td class="p-2 font-bold">{{ numero(fila.recomendado) }}
-                      @if (fila.pendiente > 0 && fila.recomendadoConPendientes !== null) {
-                        <div class="font-normal text-slate-500">Si llega lo pendiente: {{ numero(fila.recomendadoConPendientes) }}</div>
-                      }
-                    </td>
-                    @if (pedidos) {
-                      <td class="p-2"><button type="button" (click)="aplicar.emit(fila)" [disabled]="bloqueado || fila.recomendado === null || fila.recomendado <= 0"
-                        class="rounded-lg bg-blue-50 px-3 py-2 font-bold text-blue-700 disabled:opacity-40">Usar cantidad</button></td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
+          <div class="flex-1">
+            <p class="text-xs font-medium text-slate-500">Mes del pedido</p>
+            <p class="mt-1 text-sm font-bold text-slate-900">{{ nombrePeriodo(periodo ?? mesInterno) }}</p>
           </div>
-          @if (!pedidos && filas.length === 1) {
-            <div class="mt-4 rounded-lg border border-slate-100 p-3">
-              <h3 class="font-bold text-slate-700">Consumo histórico estimado y proyección</h3>
-              <div class="mt-3 flex h-40 items-end gap-2 overflow-x-auto">
-                @for (punto of filas[0].historial; track punto.periodo) {
-                  <div class="flex h-full min-w-12 flex-1 flex-col items-center justify-end">
-                    <span class="text-[10px]">{{ numero(punto.consumo) }}</span>
-                    <div class="w-8 rounded-t bg-blue-400" [style.height.%]="altura(punto.consumo)"></div>
-                    <span class="text-[10px]">{{ punto.periodo.slice(0,7) }}</span>
-                  </div>
-                }
-                @if (filas[0].consumoProyectado !== null) {
-                  <div class="flex h-full min-w-16 flex-1 flex-col items-center justify-end">
-                    <span class="text-[10px]">{{ numero(filas[0].consumoProyectado) }}</span>
-                    <div class="w-8 rounded-t bg-amber-400" [style.height.%]="altura(filas[0].consumoProyectado!)"></div>
-                    <span class="text-[10px]">{{ mesInterno }} (est.)</span>
-                  </div>
-                }
-              </div>
+        }
+        <button type="button" (click)="consultar()" [disabled]="!plazaId || cargando || bloqueado || !periodoValido"
+          class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700 disabled:opacity-50 sm:w-auto">
+          {{ cargando ? 'Calculando…' : consultado ? 'Actualizar proyección' : 'Generar proyección' }}
+        </button>
+        @if (!plazaId) { <p class="w-full text-xs text-slate-500">Selecciona una plaza para continuar.</p> }
+        @if (!periodoValido) { <p class="w-full text-xs text-amber-700">Solo puedes proyectar el mes actual o el siguiente.</p> }
+      </div>
+
+      @if (error) {
+        <p role="alert" class="mt-4 rounded-xl border border-rose-100 bg-rose-50 p-3 text-sm text-rose-700">{{ error }}</p>
+      }
+      @if (cargando) {
+        <div role="status" class="mt-4 space-y-3" aria-live="polite">
+          <p class="text-xs text-slate-500">Analizando historial y stock de los materiales…</p>
+          <div class="grid gap-3 sm:grid-cols-3">
+            @for (i of [1,2,3]; track i) { <div class="h-20 animate-pulse rounded-xl bg-slate-100"></div> }
+          </div>
+          <div class="h-36 animate-pulse rounded-xl bg-slate-100"></div>
+        </div>
+      } @else if (!consultado && !error) {
+        <div class="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center">
+          <p class="text-sm font-semibold text-slate-700">Aún no has generado una proyección</p>
+          <p class="mt-1 text-xs text-slate-500">Elige el periodo y pulsa Generar proyección.</p>
+        </div>
+      }
+      @if (consultado && !cargando) {
+        @if (filas.length === 0) {
+          <p class="mt-4 rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">No hay materiales disponibles para esta selección.</p>
+        } @else {
+          <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Resumen de materiales">
+            <article class="rounded-xl border border-slate-200 p-3">
+              <p class="text-xs font-medium text-slate-500">Materiales analizados</p>
+              <p class="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">{{ filas.length }}</p>
+            </article>
+            <article class="rounded-xl border border-slate-200 p-3">
+              <p class="text-xs font-medium text-slate-500">{{ pedidos ? 'Con pedido sugerido' : 'Con saldo bajo el mínimo' }}</p>
+              <p class="mt-1 text-2xl font-extrabold tabular-nums text-rose-700">{{ pedidos ? cantidadReposicion : cantidadRiesgo }}</p>
+              <p class="mt-1 text-xs text-slate-500">{{ pedidos ? 'Cantidad recomendada mayor a cero' : 'Saldo estimado inferior al stock mínimo' }}</p>
+            </article>
+            <article class="rounded-xl border border-slate-200 p-3">
+              <p class="text-xs font-medium text-slate-500">Por revisar</p>
+              <p class="mt-1 text-2xl font-extrabold tabular-nums text-amber-700">{{ cantidadRevision }}</p>
+              <p class="mt-1 text-xs text-slate-500">Sin datos suficientes o stock sin verificar</p>
+            </article>
+          </div>
+          <p class="mt-2 text-xs text-slate-500">Los indicadores cuentan materiales, no suman unidades diferentes. Un material puede necesitar reposición y revisión.</p>
+
+          @if (filas.length > 1) {
+            <div class="mt-5 flex flex-wrap items-end gap-3">
+              <label class="min-w-40 flex-1 space-y-1 text-xs font-semibold text-slate-700">
+                Buscar material
+                <input type="search" [(ngModel)]="busqueda" placeholder="Nombre del material"
+                  class="block w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-normal" />
+              </label>
+              <label class="min-w-36 space-y-1 text-xs font-semibold text-slate-700">
+                Mostrar
+                <select [(ngModel)]="filtro" class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal">
+                  <option value="TODOS">Todos</option>
+                  <option value="REPOSICION">Necesitan reposición</option>
+                  <option value="RIESGO">Saldo bajo el mínimo</option>
+                  <option value="REVISION">Por revisar</option>
+                </select>
+              </label>
+              <p class="w-full text-xs text-slate-500">{{ filasVisibles.length }} de {{ filas.length }} materiales · Prioridad de reposición primero</p>
             </div>
           }
+
+          <div class="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
+            @for (fila of filasVisibles; track fila.productoId) {
+              <article class="min-w-0 rounded-xl border border-slate-200 p-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <h3 class="break-words text-sm font-extrabold text-slate-900">{{ fila.producto }}</h3>
+                    <p class="mt-0.5 text-xs text-slate-500">Unidad: {{ fila.unidadMedida }}</p>
+                  </div>
+                  <span class="rounded-md px-2 py-1 text-xs font-semibold"
+                    [ngClass]="requiereRevision(fila) ? 'bg-amber-50 text-amber-800' : necesitaReposicion(fila) || riesgo(fila) ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'">
+                    {{ estado(fila) }}
+                  </span>
+                </div>
+
+                <div class="mt-3 rounded-xl bg-blue-50 p-3">
+                  <p class="text-xs font-semibold text-blue-800">{{ pedidos ? 'Cantidad sugerida para pedir' : 'Consumo estimado del mes' }}</p>
+                  <div class="mt-1 flex flex-wrap items-baseline gap-2">
+                    <strong class="text-3xl font-extrabold tabular-nums text-blue-900">{{ numero(pedidos ? fila.recomendado : fila.consumoProyectado) }}</strong>
+                    <span class="text-xs text-blue-700">{{ fila.unidadMedida }}</span>
+                  </div>
+                  <p class="mt-1 text-xs text-blue-800">{{ pedidos ? 'No presupone la recepción de pedidos pendientes.' : 'Estimación del consumo mensual completo.' }}</p>
+                </div>
+
+                <div class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                  <div><p class="text-xs text-slate-500">Stock actual</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(fila.stockActual) }}</strong></div>
+                  <div><p class="text-xs text-slate-500">Stock mínimo</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(fila.stockMinimo) }}</strong></div>
+                  <div><p class="text-xs text-slate-500">Consumo hasta fin de mes</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(fila.demandaHastaFin) }}</strong></div>
+                  <div><p class="text-xs text-slate-500">Saldo estimado</p><strong class="mt-1 block tabular-nums" [ngClass]="riesgo(fila) ? 'text-rose-700' : 'text-slate-900'">{{ numero(fila.stockProyectado) }}</strong></div>
+                  <div><p class="text-xs text-slate-500">Por recibir</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(fila.pendiente) }}</strong></div>
+                  <div><p class="text-xs text-slate-500">{{ pedidos ? 'Consumo del mes' : 'Reposición sugerida' }}</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(pedidos ? fila.consumoProyectado : fila.recomendado) }}</strong></div>
+                </div>
+                @if (fila.pendiente > 0 && fila.recomendadoConPendientes !== null) {
+                  <p class="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs leading-5 text-slate-700">Si recibes todo lo pendiente, la cantidad sugerida para pedir sería <strong>{{ numero(fila.recomendadoConPendientes) }} {{ fila.unidadMedida }}</strong>.</p>
+                }
+                @if (!fila.stockVerificado || fila.mesesHistorico < 3 || fila.modelo === 'SIN_DATOS') {
+                  <div class="mt-3 rounded-lg bg-amber-50 p-2.5 text-xs leading-5 text-amber-800">
+                    @if (!fila.stockVerificado) { <p>Stock sin verificar o desactualizado. Revisa el último conteo.</p> }
+                    @if (fila.mesesHistorico < 3 || fila.modelo === 'SIN_DATOS') { <p>Historial insuficiente para una predicción confiable. No interpretes un dato vacío como cero.</p> }
+                  </div>
+                }
+                @if (pedidos) {
+                  <button type="button" (click)="aplicar.emit(fila)" [disabled]="bloqueado || fila.recomendado === null || fila.recomendado <= 0"
+                    class="mt-3 w-full rounded-lg bg-blue-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-100 disabled:text-slate-500">
+                    {{ necesitaReposicion(fila) ? 'Aplicar al pedido' : fila.recomendado === null ? 'Sin cantidad disponible' : 'No requiere pedido' }}
+                  </button>
+                  <p class="mt-1.5 text-xs text-slate-500">Puedes ajustar la cantidad antes de guardar el pedido.</p>
+                }
+
+                <details class="mt-4 border-t border-slate-100 pt-3" [open]="!pedidos && filas.length === 1">
+                  <summary class="cursor-pointer text-xs font-semibold text-slate-700">{{ pedidos ? 'Ver cómo se calculó' : 'Ver historial y método de cálculo' }}</summary>
+                  <p class="mt-2 text-xs leading-5 text-slate-500">{{ etiqueta(fila) }} · {{ fila.mesesHistorico }} meses consecutivos de historial</p>
+                  @if (fila.mae !== null) {
+                    <p class="text-xs leading-5 text-slate-500">Error medio absoluto (MAE): {{ numero(fila.mae) }} · referencia: {{ numero(fila.maeBaseline) }} · {{ fila.mesesEvaluacion }} meses evaluados.</p>
+                  }
+                  @if (!pedidos && (fila.historial.length > 0 || fila.consumoProyectado !== null)) {
+                    <p class="mt-3 text-xs font-semibold text-slate-700">Consumo por mes ({{ fila.unidadMedida }})</p>
+                    <div class="mt-2 flex h-40 items-end gap-2 overflow-x-auto" aria-label="Consumo histórico y proyectado">
+                      @for (punto of fila.historial; track punto.periodo) {
+                        <div class="flex h-full min-w-14 flex-1 flex-col items-center justify-end">
+                          <span class="text-xs tabular-nums text-slate-700">{{ numero(punto.consumo) }}</span>
+                          <div class="w-7 rounded-t bg-blue-400" [style.height.%]="altura(fila, punto.consumo)"></div>
+                          <span class="mt-1 whitespace-nowrap text-[10px] text-slate-500">{{ punto.periodo.slice(0,7) }}</span>
+                        </div>
+                      }
+                      @if (fila.consumoProyectado !== null) {
+                        <div class="flex h-full min-w-16 flex-1 flex-col items-center justify-end">
+                          <span class="text-xs font-semibold tabular-nums text-amber-800">{{ numero(fila.consumoProyectado) }}</span>
+                          <div class="w-7 rounded-t bg-amber-400" [style.height.%]="altura(fila, fila.consumoProyectado)"></div>
+                          <span class="mt-1 whitespace-nowrap text-[10px] text-slate-500">{{ mesInterno }} (est.)</span>
+                        </div>
+                      }
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-4 text-xs text-slate-500">
+                      <span><span class="mr-1 inline-block h-2 w-2 rounded-sm bg-blue-400"></span>Histórico estimado</span>
+                      <span><span class="mr-1 inline-block h-2 w-2 rounded-sm bg-amber-400"></span>Proyección</span>
+                    </div>
+                  }
+                </details>
+              </article>
+            } @empty {
+              <p class="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500 xl:col-span-2">Ningún material coincide con los filtros.</p>
+            }
+          </div>
+          <p class="mt-5 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">Estimación experimental basada en meses cerrados con al menos 80% de cobertura de conteos. Los pedidos pendientes no se consideran recibidos y no se envía ningún pedido automáticamente. — significa dato no disponible.</p>
         }
       }
     </section>
+
   `
 })
 export class InventarioProyeccionComponent implements OnChanges, OnDestroy {
@@ -125,6 +210,8 @@ export class InventarioProyeccionComponent implements OnChanges, OnDestroy {
   @Input() bloqueado = false;
   @Output() aplicar = new EventEmitter<ProyeccionMaterial>();
   filas: ProyeccionMaterial[] = [];
+  busqueda = '';
+  filtro: 'TODOS' | 'REPOSICION' | 'RIESGO' | 'REVISION' = 'TODOS';
   meses = this.periodos();
   mesInterno = this.meses[0];
   error = ''; cargando = false; consultado = false;
@@ -140,7 +227,7 @@ export class InventarioProyeccionComponent implements OnChanges, OnDestroy {
   get periodoValido(): boolean { return this.meses.includes(this.periodo ?? this.mesInterno); }
   ngOnChanges(): void { this.reiniciar(); }
   ngOnDestroy(): void { this.version++; }
-  reiniciar(): void { this.version++; this.filas=[]; this.error=''; this.cargando=false; this.consultado=false; }
+  reiniciar(): void { this.version++; this.filas=[]; this.error=''; this.cargando=false; this.consultado=false; this.busqueda=''; this.filtro='TODOS'; }
   async consultar(): Promise<void> {
     if (!this.plazaId || !this.periodoValido || this.bloqueado) return;
     this.reiniciar(); const version = this.version; this.cargando=true;
@@ -160,8 +247,35 @@ export class InventarioProyeccionComponent implements OnChanges, OnDestroy {
   etiqueta(f: ProyeccionMaterial): string {
     return f.modelo==='RIDGE' ? 'Regresión Ridge (ML)' : f.modelo==='PROMEDIO_MOVIL' ? 'Promedio móvil (referencia)' : 'Sin predicción';
   }
-  altura(n:number): number {
-    const f=this.filas[0]; const max=Math.max(1,...f.historial.map(p=>p.consumo),f.consumoProyectado??0);
-    return Math.max(2,n/max*75);
+  nombrePeriodo(periodo: string): string {
+    const [anio, mes] = periodo.split('-').map(Number);
+    if (!Number.isInteger(anio) || !Number.isInteger(mes) || mes < 1 || mes > 12) return periodo;
+    return new Intl.DateTimeFormat('es-PE', {month:'long', year:'numeric', timeZone:'UTC'}).format(new Date(Date.UTC(anio, mes - 1, 1)));
+  }
+  necesitaReposicion(f: ProyeccionMaterial): boolean { return f.recomendado !== null && f.recomendado > 0; }
+  riesgo(f: ProyeccionMaterial): boolean { return f.stockProyectado !== null && f.stockProyectado < f.stockMinimo; }
+  requiereRevision(f: ProyeccionMaterial): boolean {
+    return !f.stockVerificado || f.mesesHistorico < 3 || f.modelo === 'SIN_DATOS' || f.recomendado === null || f.consumoProyectado === null;
+  }
+  estado(f: ProyeccionMaterial): string {
+    if (this.requiereRevision(f)) return 'Por revisar';
+    if (this.necesitaReposicion(f)) return 'Reponer';
+    if (this.riesgo(f)) return 'Saldo bajo el mínimo';
+    return 'Sin reposición sugerida';
+  }
+  get cantidadReposicion(): number { return this.filas.filter(f => this.necesitaReposicion(f)).length; }
+  get cantidadRiesgo(): number { return this.filas.filter(f => this.riesgo(f)).length; }
+  get cantidadRevision(): number { return this.filas.filter(f => this.requiereRevision(f)).length; }
+  get filasVisibles(): ProyeccionMaterial[] {
+    const q = this.busqueda.trim().toLocaleLowerCase('es-PE');
+    const prioridad = (f: ProyeccionMaterial) => this.necesitaReposicion(f) || this.riesgo(f) ? 0 : this.requiereRevision(f) ? 1 : 2;
+    return this.filas.filter(f => (!q || f.producto.toLocaleLowerCase('es-PE').includes(q)) &&
+      (this.filtro === 'TODOS' || (this.filtro === 'REPOSICION' && this.necesitaReposicion(f)) ||
+       (this.filtro === 'RIESGO' && this.riesgo(f)) || (this.filtro === 'REVISION' && this.requiereRevision(f))))
+      .sort((a,b) => prioridad(a) - prioridad(b) || a.producto.localeCompare(b.producto, 'es-PE'));
+  }
+  altura(f: ProyeccionMaterial, n: number): number {
+    const max = Math.max(1, ...f.historial.map(p => p.consumo), f.consumoProyectado ?? 0);
+    return Math.max(0, n / max * 72);
   }
 }

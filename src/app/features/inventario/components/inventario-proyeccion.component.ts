@@ -15,6 +15,16 @@ export interface ProyeccionMaterial {
   historial: { periodo: string; consumo: number }[];
 }
 
+/** Reposición de referencia basada solo en existencias verificadas, sin asumir recepciones. */
+export function reposicionMinima(f: ProyeccionMaterial): number {
+  return Math.max(0, f.stockMinimo - f.stockActual);
+}
+
+export function cantidadSugerida(f: ProyeccionMaterial): number | null {
+  if (!f.stockVerificado) return null;
+  return f.recomendado ?? (reposicionMinima(f) > 0 ? reposicionMinima(f) : null);
+}
+
 @Component({
   selector: 'app-inventario-proyeccion',
   standalone: true,
@@ -74,15 +84,20 @@ export interface ProyeccionMaterial {
         @if (filas.length === 0) {
           <p class="mt-4 rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">No hay materiales disponibles para esta selección.</p>
         } @else {
-          <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Resumen de materiales">
+          <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumen de materiales">
             <article class="rounded-xl border border-slate-200 p-3">
               <p class="text-xs font-medium text-slate-500">Materiales analizados</p>
               <p class="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">{{ filas.length }}</p>
             </article>
             <article class="rounded-xl border border-slate-200 p-3">
-              <p class="text-xs font-medium text-slate-500">{{ pedidos ? 'Con pedido sugerido' : 'Con saldo bajo el mínimo' }}</p>
-              <p class="mt-1 text-2xl font-extrabold tabular-nums text-rose-700">{{ pedidos ? cantidadReposicion : cantidadRiesgo }}</p>
-              <p class="mt-1 text-xs text-slate-500">{{ pedidos ? 'Cantidad recomendada mayor a cero' : 'Saldo estimado inferior al stock mínimo' }}</p>
+              <p class="text-xs font-medium text-slate-500">Stock actual bajo el mínimo</p>
+              <p class="mt-1 text-2xl font-extrabold tabular-nums text-rose-700">{{ cantidadStockBajo }}</p>
+              <p class="mt-1 text-xs text-slate-500">{{ numero(cantidadStockBajo) }} de {{ filas.length }} materiales</p>
+            </article>
+            <article class="rounded-xl border border-slate-200 p-3">
+              <p class="text-xs font-medium text-slate-500">{{ pedidos ? 'Con pedido sugerido' : 'Riesgo proyectado' }}</p>
+              <p class="mt-1 text-2xl font-extrabold tabular-nums text-blue-700">{{ pedidos ? cantidadReposicion : cantidadRiesgoProyectado }}</p>
+              <p class="mt-1 text-xs text-slate-500">{{ pedidos ? 'Incluye reposición mínima verificada' : 'Saldo futuro bajo el mínimo' }}</p>
             </article>
             <article class="rounded-xl border border-slate-200 p-3">
               <p class="text-xs font-medium text-slate-500">Por revisar</p>
@@ -104,7 +119,7 @@ export interface ProyeccionMaterial {
                 <select [(ngModel)]="filtro" class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal">
                   <option value="TODOS">Todos</option>
                   <option value="REPOSICION">Necesitan reposición</option>
-                  <option value="RIESGO">Saldo bajo el mínimo</option>
+                  <option value="RIESGO">Stock actual o proyectado bajo el mínimo</option>
                   <option value="REVISION">Por revisar</option>
                 </select>
               </label>
@@ -114,34 +129,62 @@ export interface ProyeccionMaterial {
 
           <div class="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
             @for (fila of filasVisibles; track fila.productoId) {
-              <article class="min-w-0 rounded-xl border border-slate-200 p-4">
+              <article class="min-w-0 rounded-xl border border-slate-200 p-4" [ngClass]="filas.length === 1 ? 'xl:col-span-2' : ''">
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div class="min-w-0">
                     <h3 class="break-words text-sm font-extrabold text-slate-900">{{ fila.producto }}</h3>
                     <p class="mt-0.5 text-xs text-slate-500">Unidad: {{ fila.unidadMedida }}</p>
                   </div>
                   <span class="rounded-md px-2 py-1 text-xs font-semibold"
-                    [ngClass]="requiereRevision(fila) ? 'bg-amber-50 text-amber-800' : necesitaReposicion(fila) || riesgo(fila) ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'">
+                    [ngClass]="riesgo(fila) ? 'bg-rose-50 text-rose-700' : requiereRevision(fila) ? 'bg-amber-50 text-amber-800' : necesitaReposicion(fila) ? 'bg-blue-50 text-blue-800' : 'bg-emerald-50 text-emerald-700'">
                     {{ estado(fila) }}
                   </span>
                 </div>
 
                 <div class="mt-3 rounded-xl bg-blue-50 p-3">
-                  <p class="text-xs font-semibold text-blue-800">{{ pedidos ? 'Cantidad sugerida para pedir' : 'Consumo estimado del mes' }}</p>
+                  <p class="text-xs font-semibold text-blue-800">{{ pedidos ? (fila.recomendado !== null ? 'Pedido sugerido por pronóstico' : 'Reposición mínima operativa') : 'Consumo estimado del mes' }}</p>
                   <div class="mt-1 flex flex-wrap items-baseline gap-2">
-                    <strong class="text-3xl font-extrabold tabular-nums text-blue-900">{{ numero(pedidos ? fila.recomendado : fila.consumoProyectado) }}</strong>
+                    <strong class="text-3xl font-extrabold tabular-nums text-blue-900">{{ (pedidos ? sugerencia(fila) : fila.consumoProyectado) === null ? 'Sin datos' : numero(pedidos ? sugerencia(fila) : fila.consumoProyectado) }}</strong>
                     <span class="text-xs text-blue-700">{{ fila.unidadMedida }}</span>
                   </div>
-                  <p class="mt-1 text-xs text-blue-800">{{ pedidos ? 'No presupone la recepción de pedidos pendientes.' : 'Estimación del consumo mensual completo.' }}</p>
+                  <p class="mt-1 text-xs text-blue-800">{{ pedidos ? (!fila.stockVerificado ? 'Verifica el stock antes de aplicar una cantidad.' : fila.recomendado === null ? 'Referencia por stock mínimo; no es una predicción de consumo.' : 'No presupone la recepción de pedidos pendientes.') : fila.consumoProyectado === null ? 'No hay historial suficiente para estimar el consumo.' : 'Estimación del consumo mensual completo.' }}</p>
                 </div>
 
+                <div class="mt-4 rounded-xl border border-slate-200 p-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-xs font-bold text-slate-800">Nivel de stock</h4>
+                    <span class="text-xs font-semibold" [ngClass]="stockBajo(fila) ? 'text-rose-700' : 'text-slate-600'">{{ fila.stockVerificado ? 'Conteo verificado' : 'Stock por verificar' }}</span>
+                  </div>
+                  <div class="mt-3 space-y-3" role="img" [attr.aria-label]="'Stock actual ' + numero(fila.stockActual) + ', mínimo ' + numero(fila.stockMinimo)">
+                    <div>
+                      <div class="mb-1 flex justify-between gap-2 text-xs"><span class="text-slate-600">Disponible ahora</span><strong>{{ numero(fila.stockActual) }} {{ fila.unidadMedida }}</strong></div>
+                      <div class="h-3 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full" [ngClass]="stockBajo(fila) ? 'bg-rose-500' : 'bg-blue-600'" [style.width.%]="barraStock(fila, fila.stockActual)"></div></div>
+                    </div>
+                    <div>
+                      <div class="mb-1 flex justify-between gap-2 text-xs"><span class="text-slate-600">Mínimo necesario</span><strong>{{ numero(fila.stockMinimo) }} {{ fila.unidadMedida }}</strong></div>
+                      <div class="h-3 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-slate-400" [style.width.%]="barraStock(fila, fila.stockMinimo)"></div></div>
+                    </div>
+                    @if (fila.stockProyectado !== null) {
+                      <div>
+                        <div class="mb-1 flex justify-between gap-2 text-xs"><span class="text-slate-600">Saldo futuro estimado</span><strong>{{ numero(fila.stockProyectado) }} {{ fila.unidadMedida }}</strong></div>
+                        <div class="h-3 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full" [ngClass]="riesgoProyectado(fila) ? 'bg-amber-500' : 'bg-teal-500'" [style.width.%]="barraStock(fila, fila.stockProyectado)"></div></div>
+                      </div>
+                    }
+                  </div>
+                  @if (stockBajo(fila)) {
+                    <p class="mt-3 rounded-lg bg-rose-50 p-2.5 text-xs font-semibold text-rose-700">Faltan {{ numero(minimo(fila)) }} {{ fila.unidadMedida }} para alcanzar el mínimo{{ fila.stockVerificado ? '.' : ' (según stock registrado; confirma el conteo).' }}</p>
+                    @if (fila.pendiente > 0) {
+                      <p class="mt-2 text-xs text-slate-500">Si recibes lo pendiente, faltaría {{ numero(minimoTrasPendientes(fila)) }} {{ fila.unidadMedida }} para el mínimo, sin considerar consumo futuro.</p>
+                    }
+                  }
+                </div>
                 <div class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                   <div><p class="text-xs text-slate-500">Stock actual</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(fila.stockActual) }}</strong></div>
                   <div><p class="text-xs text-slate-500">Stock mínimo</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(fila.stockMinimo) }}</strong></div>
                   <div><p class="text-xs text-slate-500">Consumo hasta fin de mes</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(fila.demandaHastaFin) }}</strong></div>
-                  <div><p class="text-xs text-slate-500">Saldo estimado</p><strong class="mt-1 block tabular-nums" [ngClass]="riesgo(fila) ? 'text-rose-700' : 'text-slate-900'">{{ numero(fila.stockProyectado) }}</strong></div>
+                  <div><p class="text-xs text-slate-500">Saldo estimado</p><strong class="mt-1 block tabular-nums" [ngClass]="riesgoProyectado(fila) ? 'text-rose-700' : 'text-slate-900'">{{ numero(fila.stockProyectado) }}</strong></div>
                   <div><p class="text-xs text-slate-500">Por recibir</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(fila.pendiente) }}</strong></div>
-                  <div><p class="text-xs text-slate-500">{{ pedidos ? 'Consumo del mes' : 'Reposición sugerida' }}</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(pedidos ? fila.consumoProyectado : fila.recomendado) }}</strong></div>
+                  <div><p class="text-xs text-slate-500">{{ pedidos ? 'Consumo del mes' : fila.recomendado !== null ? 'Reposición sugerida' : 'Reposición mínima' }}</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(pedidos ? fila.consumoProyectado : sugerencia(fila)) }}</strong></div>
                 </div>
                 @if (fila.pendiente > 0 && fila.recomendadoConPendientes !== null) {
                   <p class="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs leading-5 text-slate-700">Si recibes todo lo pendiente, la cantidad sugerida para pedir sería <strong>{{ numero(fila.recomendadoConPendientes) }} {{ fila.unidadMedida }}</strong>.</p>
@@ -153,9 +196,9 @@ export interface ProyeccionMaterial {
                   </div>
                 }
                 @if (pedidos) {
-                  <button type="button" (click)="aplicar.emit(fila)" [disabled]="bloqueado || fila.recomendado === null || fila.recomendado <= 0"
+                  <button type="button" (click)="aplicar.emit(fila)" [disabled]="bloqueado || !necesitaReposicion(fila)"
                     class="mt-3 w-full rounded-lg bg-blue-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-100 disabled:text-slate-500">
-                    {{ necesitaReposicion(fila) ? 'Aplicar al pedido' : fila.recomendado === null ? 'Sin cantidad disponible' : 'No requiere pedido' }}
+                    {{ necesitaReposicion(fila) ? (fila.recomendado === null ? 'Aplicar reposición mínima' : 'Aplicar al pedido') : !fila.stockVerificado ? 'Verifica el stock' : 'Sin cantidad aplicable' }}
                   </button>
                   <p class="mt-1.5 text-xs text-slate-500">Puedes ajustar la cantidad antes de guardar el pedido.</p>
                 }
@@ -252,12 +295,25 @@ export class InventarioProyeccionComponent implements OnChanges, OnDestroy {
     if (!Number.isInteger(anio) || !Number.isInteger(mes) || mes < 1 || mes > 12) return periodo;
     return new Intl.DateTimeFormat('es-PE', {month:'long', year:'numeric', timeZone:'UTC'}).format(new Date(Date.UTC(anio, mes - 1, 1)));
   }
-  necesitaReposicion(f: ProyeccionMaterial): boolean { return f.recomendado !== null && f.recomendado > 0; }
-  riesgo(f: ProyeccionMaterial): boolean { return f.stockProyectado !== null && f.stockProyectado < f.stockMinimo; }
+  minimo(f: ProyeccionMaterial): number { return reposicionMinima(f); }
+  minimoTrasPendientes(f: ProyeccionMaterial): number { return Math.max(0, f.stockMinimo - f.stockActual - f.pendiente); }
+  sugerencia(f: ProyeccionMaterial): number | null { return cantidadSugerida(f); }
+  necesitaReposicion(f: ProyeccionMaterial): boolean { return (cantidadSugerida(f) ?? 0) > 0; }
+  stockBajo(f: ProyeccionMaterial): boolean { return f.stockActual < f.stockMinimo; }
+  riesgoProyectado(f: ProyeccionMaterial): boolean { return f.stockProyectado !== null && f.stockProyectado < f.stockMinimo; }
+  riesgo(f: ProyeccionMaterial): boolean { return this.stockBajo(f) || this.riesgoProyectado(f); }
+  barraStock(f: ProyeccionMaterial, valor: number): number {
+    const max = Math.max(1, f.stockActual, f.stockMinimo, f.stockProyectado ?? 0);
+    return Math.max(0, Math.min(100, valor / max * 100));
+  }
+  get cantidadStockBajo(): number { return this.filas.filter(f => this.stockBajo(f)).length; }
+  get cantidadRiesgoProyectado(): number { return this.filas.filter(f => this.riesgoProyectado(f)).length; }
   requiereRevision(f: ProyeccionMaterial): boolean {
     return !f.stockVerificado || f.mesesHistorico < 3 || f.modelo === 'SIN_DATOS' || f.recomendado === null || f.consumoProyectado === null;
   }
   estado(f: ProyeccionMaterial): string {
+    if (this.stockBajo(f)) return this.requiereRevision(f) ? 'Stock bajo · revisar' : 'Stock bajo';
+    if (this.riesgoProyectado(f)) return 'Riesgo proyectado';
     if (this.requiereRevision(f)) return 'Por revisar';
     if (this.necesitaReposicion(f)) return 'Reponer';
     if (this.riesgo(f)) return 'Saldo bajo el mínimo';

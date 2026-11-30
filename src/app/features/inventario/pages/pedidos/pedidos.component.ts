@@ -1,3 +1,4 @@
+import { InventarioProyeccionComponent, ProyeccionMaterial } from '../../components/inventario-proyeccion.component';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +15,7 @@ import { InventarioPedidosApiService } from '../../services/inventario-pedidos-a
 @Component({
   selector: 'app-inventario-pedidos',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, InventarioProyeccionComponent],
   templateUrl: './pedidos.component.html'
 })
 export class PedidosComponent implements OnInit {
@@ -165,6 +166,17 @@ export class PedidosComponent implements OnInit {
       this.seleccionar(item.productoId, false);
     }
   }
+  aplicarProyeccion(fila: ProyeccionMaterial): void {
+    if (this.cargando || this.guardando || fila.recomendado === null || fila.recomendado <= 0) return;
+    const item = this.sugerencias.find(s => s.productoId === fila.productoId);
+    if (!item || !Number.isFinite(fila.recomendado)) return;
+    item.sugerido = fila.recomendado;
+    item.fuenteSugerencia = 'PRONOSTICO';
+    this.actualizarCantidad(item, fila.recomendado);
+    this.error = '';
+    this.exito = 'Cantidad estimada aplicada a ' + item.producto + '. Puedes ajustarla antes de guardar.';
+  }
+
   aplicarSugerencias(): void {
     let aplicadas = 0;
     const nuevo = new Set(this.seleccionados);

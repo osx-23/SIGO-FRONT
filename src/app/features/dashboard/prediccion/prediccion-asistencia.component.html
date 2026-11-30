@@ -2,9 +2,9 @@
   <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
     <div>
       <p class="text-xs font-semibold uppercase tracking-[0.15em] text-blue-600">Planificación predictiva · SIGO-ML</p>
-      <h2 id="titulo-proyeccion-mes" class="mt-1 text-xl font-bold text-slate-950">Proyectar hasta fin de mes</h2>
+      <h2 id="titulo-proyeccion-mes" class="mt-1 text-xl font-bold text-slate-950">Proyección mensual de asistencia</h2>
       <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-        Calcula las ausencias de mañana hasta el último día del mes usando únicamente
+        Calcula las ausencias de los días restantes del mes actual o del mes siguiente completo usando únicamente
         los trabajadores que ya tienen turnos A, B o C registrados en Programación.
         No altera los datos reales ni asigna personal.
       </p>
@@ -14,7 +14,7 @@
     </span>
   </div>
 
-  <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  <div class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <label class="space-y-2 text-sm font-semibold text-slate-700">
       Plaza
       <select class="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 font-normal focus:border-blue-500"
@@ -35,11 +35,19 @@
         }
       </select>
     </label>
+    <label class="space-y-2 text-sm font-semibold text-slate-700">
+      Periodo de proyección
+      <select class="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 font-normal focus:border-blue-500"
+        [value]="periodoProyeccion()" [disabled]="cargandoMes()" (change)="cambiarPeriodoProyeccion($event)">
+        <option value="ACTUAL">Mes actual (días restantes)</option>
+        <option value="SIGUIENTE">Siguiente mes completo</option>
+      </select>
+    </label>
     <div class="flex items-end">
       <button type="button" [disabled]="plazaId() === null || cargandoMes()"
         (click)="proyectarHastaFinMes()"
         class="w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-        {{ cargandoMes() ? 'Proyectando turnos...' : 'Proyectar hasta fin de mes' }}
+        {{ cargandoMes() ? 'Proyectando turnos...' : 'Generar proyección' }}
       </button>
     </div>
   </div>
@@ -51,7 +59,11 @@
   @if (proyeccion(); as mes) {
     <div class="mt-6 border-t border-slate-100 pt-6">
       <p class="mb-4 text-sm font-semibold text-slate-700">
-        {{ mes.desde }} al {{ mes.hasta }} · {{ mes.turnosProyectados }} turnos con proyección
+        @if (mes.desde > mes.hasta) {
+          No quedan días futuros en el mes actual. Selecciona el siguiente mes.
+        } @else {
+          {{ mes.desde }} al {{ mes.hasta }} · {{ mes.turnosProyectados }} turnos con proyección
+        }
       </p>
 
       <div class="flex flex-wrap items-end gap-x-10 gap-y-4 border-b border-slate-100 pb-5">

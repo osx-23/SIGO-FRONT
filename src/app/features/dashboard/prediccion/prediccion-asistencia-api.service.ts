@@ -9,8 +9,8 @@ import { ProyeccionFinMesResponse } from './prediccion-asistencia.models';
 export class PrediccionAsistenciaApiService {
   private readonly http = inject(HttpClient);
 
-  proyectarFinMes(plazaId: number, turnoId: number | null): Observable<ProyeccionFinMesResponse> {
-    let params = new HttpParams().set('plazaId', String(plazaId));
+  proyectarFinMes(plazaId: number, turnoId: number | null, mesSiguiente = false): Observable<ProyeccionFinMesResponse> {
+    let params = new HttpParams().set('plazaId', String(plazaId)).set('mesSiguiente', String(mesSiguiente));
     if (turnoId !== null) params = params.set('turnoId', String(turnoId));
     return this.http.get<ProyeccionFinMesResponse>(
       `${environment.apiUrl}/dashboard/asistencia/proyeccion-fin-mes`,

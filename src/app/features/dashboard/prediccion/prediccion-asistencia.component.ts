@@ -24,6 +24,7 @@ export class PrediccionAsistenciaComponent implements OnInit {
 
   readonly plazaId = signal<number | null>(null);
   readonly turnoProyeccionId = signal<number | null>(null);
+  readonly periodoProyeccion = signal<'ACTUAL' | 'SIGUIENTE'>('ACTUAL');
   readonly modoGraficoProyeccion = signal<'RESTANTE' | 'MES'>('RESTANTE');
   readonly indiceHoverProyeccion = signal<number | null>(null);
   readonly escalaGraficoProyeccion = [1, 0.75, 0.5, 0.25, 0];
@@ -87,7 +88,7 @@ export class PrediccionAsistenciaComponent implements OnInit {
   readonly periodoGraficoProyeccion = computed(() => {
     const proyeccion = this.proyeccion();
     if (!proyeccion) return '';
-    const [anio, mes] = proyeccion.fechaConsulta.split('-').map(Number);
+    const [anio, mes] = proyeccion.hasta.split('-').map(Number);
     const fecha = new Date(Date.UTC(anio, mes - 1, 1));
     const periodo = new Intl.DateTimeFormat('es-PE', {
       month: 'long', year: 'numeric', timeZone: 'UTC'
@@ -113,10 +114,18 @@ export class PrediccionAsistenciaComponent implements OnInit {
     this.limpiarProyeccion();
   }
 
+  cambiarPeriodoProyeccion(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    if (value !== 'ACTUAL' && value !== 'SIGUIENTE') return;
+    this.periodoProyeccion.set(value);
+    this.modoGraficoProyeccion.set(value === 'SIGUIENTE' ? 'MES' : 'RESTANTE');
+    this.limpiarProyeccion();
+  }
+
   proyectarHastaFinMes(): void {
     const plazaId = this.plazaId();
     if (plazaId === null || this.cargandoMes()) {
-      this.errorMes.set('Selecciona una plaza para consultar la programación restante del mes.');
+      this.errorMes.set('Selecciona una plaza para consultar la programación del periodo.');
       return;
     }
     this.cargandoMes.set(true);
@@ -124,10 +133,20 @@ export class PrediccionAsistenciaComponent implements OnInit {
     this.proyeccion.set(null);
     this.indiceHoverProyeccion.set(null);
 
-    this.api.proyectarFinMes(plazaId, this.turnoProyeccionId())
+    const mesSiguiente = this.periodoProyeccion() === 'SIGUIENTE';
+    this.api.proyectarFinMes(plazaId, this.turnoProyeccionId(), mesSiguiente)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: respuesta => {
+          if (mesSiguiente) {
+            const [anio, mes] = respuesta.fechaConsulta.split('-').map(Number);
+            const inicioEsperado = new Date(Date.UTC(anio, mes, 1)).toISOString().slice(0, 10);
+            if (respuesta.desde !== inicioEsperado || respuesta.hasta.slice(0, 7) !== inicioEsperado.slice(0, 7)) {
+              this.errorMes.set('El backend todavía no devuelve el mes siguiente. Actualiza SIGO-BACK.');
+              this.cargandoMes.set(false);
+              return;
+            }
+          }
           this.proyeccion.set(respuesta);
           this.cargandoMes.set(false);
         },

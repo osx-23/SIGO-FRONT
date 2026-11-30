@@ -1,3 +1,4 @@
+import { InventarioProyeccionComponent } from '../../components/inventario-proyeccion.component';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +19,7 @@ interface PuntoConteo {
 @Component({
   selector: 'app-tendencias-inventario',
   standalone: true,
-  imports: [CommonModule, FormsModule, InventarioSectionTabsComponent],
+  imports: [CommonModule, FormsModule, InventarioSectionTabsComponent, InventarioProyeccionComponent],
   template: `
   <main class="min-h-full bg-slate-50 px-4 py-6 sm:px-6">
     <div class="mx-auto max-w-7xl space-y-6">
@@ -73,6 +74,8 @@ interface PuntoConteo {
           <p class="mt-1 text-xs text-slate-500">Últimos 12 meses</p>
         </article>
       </section>
+
+      <app-inventario-proyeccion [plazaId]="plazaId" [productoId]="productoId"></app-inventario-proyeccion>
 
       <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
         <h2 class="text-lg font-extrabold text-slate-900">Evolución del stock contado</h2>

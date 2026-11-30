@@ -1,4 +1,4 @@
-import { InventarioProyeccionComponent, ProyeccionMaterial } from '../../components/inventario-proyeccion.component';
+import { InventarioProyeccionComponent, ProyeccionMaterial, cantidadSugerida } from '../../components/inventario-proyeccion.component';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -167,14 +167,15 @@ export class PedidosComponent implements OnInit {
     }
   }
   aplicarProyeccion(fila: ProyeccionMaterial): void {
-    if (this.cargando || this.guardando || fila.recomendado === null || fila.recomendado <= 0) return;
+    const cantidad = cantidadSugerida(fila);
+    if (this.cargando || this.guardando || this.revisionAbierta || cantidad === null || cantidad <= 0 || !Number.isFinite(cantidad)) return;
     const item = this.sugerencias.find(s => s.productoId === fila.productoId);
-    if (!item || !Number.isFinite(fila.recomendado)) return;
-    item.sugerido = fila.recomendado;
-    item.fuenteSugerencia = 'PRONOSTICO';
-    this.actualizarCantidad(item, fila.recomendado);
+    if (!item) return;
+    item.sugerido = cantidad;
+    item.fuenteSugerencia = fila.recomendado === null ? 'STOCK_MINIMO' : 'PRONOSTICO';
+    this.actualizarCantidad(item, cantidad);
     this.error = '';
-    this.exito = 'Cantidad estimada aplicada a ' + item.producto + '. Puedes ajustarla antes de guardar.';
+    this.exito = (fila.recomendado === null ? 'Reposición mínima aplicada a ' : 'Cantidad estimada aplicada a ') + item.producto + '. Puedes ajustarla antes de guardar.';
   }
 
   aplicarSugerencias(): void {

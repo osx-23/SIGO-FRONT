@@ -35,7 +35,7 @@ export function cantidadSugerida(f: ProyeccionMaterial): number | null {
         <div class="min-w-0">
           <p class="text-[10px] font-bold uppercase tracking-widest text-blue-700">SIGO · Inteligencia operativa</p>
           <h2 class="mt-1 text-lg font-extrabold text-slate-900">{{ pedidos ? 'Proyección de pedidos' : 'Proyección de uso de materiales' }}</h2>
-          <p class="mt-1 max-w-xl text-sm leading-5 text-slate-500">{{ pedidos ? 'Descubre cuánto pedir para cubrir el consumo y mantener el stock mínimo.' : 'Consulta cuánto se estima utilizar y qué cantidad quedaría disponible.' }}</p>
+          <p class="mt-1 max-w-xl text-sm leading-5 text-slate-500">{{ pedidos ? 'Calcula cuánto pedir según el consumo previsto, el stock disponible y la reserva mínima. No modifica tu pedido hasta que apliques una cantidad.' : 'Consulta cuánto se estima utilizar y qué cantidad quedaría disponible.' }}</p>
         </div>
         <span class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">Estimaciones · {{ nombrePeriodo(periodo ?? mesInterno) }}</span>
       </div>
@@ -63,6 +63,12 @@ export function cantidadSugerida(f: ProyeccionMaterial): number | null {
         @if (!periodoValido) { <p class="w-full text-xs text-amber-700">Solo puedes proyectar el mes actual o el siguiente.</p> }
       </div>
 
+      @if (pedidos) {
+        <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-600">
+          <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-blue-600"></span>Pronóstico: consumo estimado + stock mínimo</span>
+          <span><span class="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500"></span>Reposición mínima: solo faltante actual</span>
+        </div>
+      }
       @if (error) {
         <p role="alert" class="mt-4 rounded-xl border border-rose-100 bg-rose-50 p-3 text-sm text-rose-700">{{ error }}</p>
       }
@@ -150,6 +156,31 @@ export function cantidadSugerida(f: ProyeccionMaterial): number | null {
                   <p class="mt-1 text-xs text-blue-800">{{ pedidos ? (!fila.stockVerificado ? 'Verifica el stock antes de aplicar una cantidad.' : fila.recomendado === null ? 'Referencia por stock mínimo; no es una predicción de consumo.' : 'No presupone la recepción de pedidos pendientes.') : fila.consumoProyectado === null ? 'No hay historial suficiente para estimar el consumo.' : 'Estimación del consumo mensual completo.' }}</p>
                 </div>
 
+                @if (pedidos) {
+                  <div class="mt-3 rounded-xl border border-slate-200 p-3">
+                    <h4 class="text-xs font-bold text-slate-800">¿Cómo se obtiene la cantidad?</h4>
+                    @if (fila.recomendado !== null && fila.demandaHastaFin !== null && fila.stockVerificado) {
+                      <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <div class="rounded-lg bg-slate-50 p-2"><p class="text-[11px] text-slate-500">Consumo hasta fin del periodo</p><strong class="mt-1 block text-lg text-slate-800">{{ numero(fila.demandaHastaFin) }}</strong></div>
+                        <div class="rounded-lg bg-slate-50 p-2"><p class="text-[11px] text-slate-500">+ Reserva mínima</p><strong class="mt-1 block text-lg text-slate-800">{{ numero(fila.stockMinimo) }}</strong></div>
+                        <div class="rounded-lg bg-slate-50 p-2"><p class="text-[11px] text-slate-500">− Stock disponible</p><strong class="mt-1 block text-lg text-slate-800">{{ numero(fila.stockActual) }}</strong></div>
+                        <div class="rounded-lg bg-blue-50 p-2"><p class="text-[11px] font-semibold text-blue-700">= Cantidad a pedir</p><strong class="mt-1 block text-lg text-blue-800">{{ numero(fila.recomendado) }}</strong></div>
+                      </div>
+                      <p class="mt-2 text-xs text-slate-500">Si el resultado es negativo, se recomienda 0. El consumo hasta fin del periodo incluye los días restantes del mes actual si eliges el siguiente.</p>
+                    } @else if (fila.stockVerificado && fila.recomendado === null && stockBajo(fila)) {
+                      <p class="mt-2 text-sm font-semibold text-slate-800">{{ numero(fila.stockMinimo) }} mínimo − {{ numero(fila.stockActual) }} disponible = {{ numero(minimo(fila)) }} {{ fila.unidadMedida }}</p>
+                      <p class="mt-1 text-xs text-slate-500">Solo cubre el faltante actual; no estima el consumo futuro.</p>
+                    } @else {
+                      <p class="mt-2 text-xs text-slate-500">{{ !fila.stockVerificado ? 'Confirma el conteo antes de usar una sugerencia.' : 'No hay pronóstico disponible para calcular la demanda futura.' }}</p>
+                    }
+                    @if (fila.stockVerificado && sugerencia(fila) !== null && sugerencia(fila)! > 0) {
+                      <div class="mt-3 border-t border-slate-100 pt-3">
+                        <div class="flex justify-between gap-2 text-xs"><span class="font-semibold text-slate-600">Saldo si recibes este pedido y se cumple el consumo previsto</span><strong class="text-blue-700">{{ fila.demandaHastaFin !== null ? numero(fila.stockActual + sugerencia(fila)! - fila.demandaHastaFin) : 'No estimable' }}</strong></div>
+                        <p class="mt-1 text-xs text-slate-500">No incluye entregas pendientes. La recepción y el consumo son supuestos, no hechos.</p>
+                      </div>
+                    }
+                  </div>
+                }
                 <div class="mt-4 rounded-xl border border-slate-200 p-3">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <h4 class="text-xs font-bold text-slate-800">Nivel de stock</h4>
@@ -187,7 +218,7 @@ export function cantidadSugerida(f: ProyeccionMaterial): number | null {
                   <div><p class="text-xs text-slate-500">{{ pedidos ? 'Consumo del mes' : fila.recomendado !== null ? 'Reposición sugerida' : 'Reposición mínima' }}</p><strong class="mt-1 block tabular-nums text-slate-900">{{ numero(pedidos ? fila.consumoProyectado : sugerencia(fila)) }}</strong></div>
                 </div>
                 @if (fila.pendiente > 0 && fila.recomendadoConPendientes !== null) {
-                  <p class="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs leading-5 text-slate-700">Si recibes todo lo pendiente, la cantidad sugerida para pedir sería <strong>{{ numero(fila.recomendadoConPendientes) }} {{ fila.unidadMedida }}</strong>.</p>
+                  <p class="mt-3 rounded-lg bg-slate-50 p-2.5 text-xs leading-5 text-slate-700"><strong>Escenario alternativo:</strong> si recibes todo lo pendiente, bastaría pedir <strong>{{ numero(fila.recomendadoConPendientes) }} {{ fila.unidadMedida }}</strong>. La cantidad principal no descuenta entregas aún no recibidas.</p>
                 }
                 @if (!fila.stockVerificado || fila.mesesHistorico < 3 || fila.modelo === 'SIN_DATOS') {
                   <div class="mt-3 rounded-lg bg-amber-50 p-2.5 text-xs leading-5 text-amber-800">
@@ -198,9 +229,9 @@ export function cantidadSugerida(f: ProyeccionMaterial): number | null {
                 @if (pedidos) {
                   <button type="button" (click)="aplicar.emit(fila)" [disabled]="bloqueado || !necesitaReposicion(fila)"
                     class="mt-3 w-full rounded-lg bg-blue-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-100 disabled:text-slate-500">
-                    {{ necesitaReposicion(fila) ? (fila.recomendado === null ? 'Aplicar reposición mínima' : 'Aplicar al pedido') : !fila.stockVerificado ? 'Verifica el stock' : 'Sin cantidad aplicable' }}
+                    {{ necesitaReposicion(fila) ? 'Usar ' + numero(sugerencia(fila)) + ' ' + fila.unidadMedida + ' en mi pedido' : !fila.stockVerificado ? 'Verifica el stock' : fila.recomendado === 0 ? 'No necesita pedido según pronóstico' : 'Sin sugerencia disponible' }}
                   </button>
-                  <p class="mt-1.5 text-xs text-slate-500">Puedes ajustar la cantidad antes de guardar el pedido.</p>
+                  <p class="mt-1.5 text-xs text-slate-500">Se copia al listado del pedido. Puedes modificarla antes de revisar y enviar.</p>
                 }
 
                 <details class="mt-4 border-t border-slate-100 pt-3" [open]="!pedidos && filas.length === 1">

@@ -337,6 +337,7 @@
                     <td class="px-3 py-3 text-xs font-extrabold text-[#6080a8]">
                       <div>{{ s.sugerido === null ? '—' : (s.sugerido | number:'1.0-2') }}</div>
                       @if (s.fuenteSugerencia === 'PRONOSTICO') { <span class="text-[10px] text-blue-600">Pronóstico aplicado</span> }
+                      @if (s.fuenteSugerencia === 'STOCK_MINIMO') { <span class="text-[10px] text-amber-700">Reposición mínima aplicada</span> }
                     </td>
                     <td class="px-4 py-3">
                       <input type="number" min="0" step="0.01" [ngModel]="s.cantidad > 0 ? s.cantidad : null"

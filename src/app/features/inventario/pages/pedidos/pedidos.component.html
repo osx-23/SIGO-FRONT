@@ -186,6 +186,10 @@
         </article>
       </section>
 
+      <div class="flex items-center gap-3 pt-1">
+        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-100 text-sm font-extrabold text-blue-700">1</span>
+        <div><h2 class="text-sm font-extrabold text-slate-800">Calcula cantidades para el periodo</h2><p class="text-xs text-slate-500">Opcional: usa la proyección para mejorar tus sugerencias.</p></div>
+      </div>
       <app-inventario-proyeccion [plazaId]="plazaId" [periodo]="mes" [pedidos]="true"
         [bloqueado]="cargando || guardando || revisionAbierta" (aplicar)="aplicarProyeccion($event)">
       </app-inventario-proyeccion>
@@ -193,15 +197,22 @@
       <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div class="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
-            <h2 class="text-[15px] font-extrabold text-[#152945]">Consolidado de materiales · {{ plazaSeleccionadaTexto }}</h2>
+            <div class="flex items-center gap-3">
+              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-100 text-sm font-extrabold text-blue-700">2</span>
+              <div><h2 class="text-[15px] font-extrabold text-[#152945]">Sugerencias y cantidades del pedido · {{ plazaSeleccionadaTexto }}</h2>
+                <p class="mt-1 text-xs text-slate-500">Usa la sugerencia como referencia o escribe tu propia cantidad.</p></div>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" (click)="aplicarSugerencias()" [disabled]="cargando"
-              class="rounded-lg border border-blue-100 bg-blue-50 px-4 py-2 text-[11px] font-extrabold text-blue-700 hover:bg-blue-100 disabled:opacity-50">✦ Aplicar sugerencias</button>
+            <button type="button" (click)="aplicarSugerencias()" [disabled]="cargando || guardando || revisionAbierta || sugerenciasPorAplicar === 0"
+              class="rounded-lg border border-blue-100 bg-blue-50 px-4 py-2 text-[11px] font-extrabold text-blue-700 hover:bg-blue-100 disabled:opacity-50">Agregar sugerencias pendientes ({{ sugerenciasPorAplicar }})</button>
             <span class="rounded-full bg-rose-50 px-3 py-2 text-[10px] font-bold text-rose-600">{{ materialesReposicion }} requieren atención</span>
           </div>
         </div>
         <div class="border-b border-slate-100 px-4 py-4 sm:px-5">
+          <div class="mb-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">
+            <strong>Cómo leer las sugerencias:</strong> el consumo histórico usa la información registrada; el pronóstico estima la demanda futura; la reposición mínima solo cubre el faltante actual. Agregar sugerencias pendientes no reemplaza las cantidades que ya ingresaste ni envía el pedido.
+          </div>
           <div class="grid grid-cols-2 gap-2 xl:grid-cols-4" role="group" aria-label="Filtrar por nivel de stock">
             <button type="button" (click)="filtroStock='TODOS'" [attr.aria-pressed]="filtroStock==='TODOS'"
               [ngClass]="filtroStock==='TODOS' ? 'border-blue-500 bg-blue-50 text-blue-800 shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50/60'"
@@ -286,8 +297,8 @@
                   <th class="px-3 py-3">Stock reportado</th>
                   <th class="px-3 py-3">Consumo mensual</th>
                   <th class="min-w-[180px] px-3 py-3">Cobertura estimada</th>
-                  <th class="px-3 py-3">Sugerido</th>
-                  <th class="px-4 py-3">Cantidad a pedir</th>
+                  <th class="min-w-[170px] px-3 py-3">Cantidad recomendada / origen</th>
+                  <th class="px-4 py-3">Tu cantidad final</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
@@ -306,9 +317,11 @@
                     <td class="px-3 py-3 text-xs font-extrabold" [class.text-rose-500]="requiereReposicion(s)"
                       [class.text-slate-800]="!requiereReposicion(s)">
                       <div>{{ stockDisponible(s) ? (s.stockActual | number:'1.0-2') : 'Sin registro' }}</div>
+                      <span class="mt-1 block text-[10px] font-medium text-slate-500">Mínimo: {{ s.stockMinimo | number:'1.0-2' }}</span>
                       @if (s.stockOrigen === 'EXCEL_SEPTIEMBRE') {
                         <span class="mt-1 block text-[9px] font-semibold text-amber-600">Excel · set. 2026</span>
                       }
+                      @if (!s.stockVerificado) { <span class="mt-1 block text-[10px] font-semibold text-amber-700">Stock por verificar</span> }
                     </td>
                     <td class="px-3 py-3 text-xs font-extrabold text-slate-700">
                       <div>{{ s.conHistorico ? (s.promedioMensual | number:'1.0-2') : 'Sin datos' }}</div>
@@ -334,16 +347,24 @@
                         </span>
                       }
                     </td>
-                    <td class="px-3 py-3 text-xs font-extrabold text-[#6080a8]">
-                      <div>{{ s.sugerido === null ? '—' : (s.sugerido | number:'1.0-2') }}</div>
-                      @if (s.fuenteSugerencia === 'PRONOSTICO') { <span class="text-[10px] text-blue-600">Pronóstico aplicado</span> }
-                      @if (s.fuenteSugerencia === 'STOCK_MINIMO') { <span class="text-[10px] text-amber-700">Reposición mínima aplicada</span> }
+                    <td class="px-3 py-3">
+                      <div class="rounded-lg bg-slate-50 p-2">
+                        <div class="text-sm font-extrabold tabular-nums text-slate-900">{{ s.sugerido === null ? 'Sin datos' : (s.sugerido | number:'1.0-2') }} @if (s.sugerido !== null) { <span class="text-[10px] font-normal text-slate-500">{{ s.unidadMedida }}</span> }</div>
+                        <p class="mt-1 text-[10px] font-semibold" [ngClass]="s.fuenteSugerencia === 'PRONOSTICO' ? 'text-blue-700' : s.fuenteSugerencia === 'STOCK_MINIMO' ? 'text-amber-700' : 'text-slate-500'">{{ origenSugerencia(s) }}</p>
+                        @if (sugerenciaAplicable(s)) {
+                          @if (estaSeleccionado(s.productoId) && s.cantidad === s.sugerido) {
+                            <span class="mt-1 block text-[10px] font-semibold text-emerald-700">Cantidad aplicada</span>
+                          } @else {
+                            <button type="button" (click)="aplicarSugerencia(s)" [disabled]="cargando || guardando || revisionAbierta" class="mt-2 rounded-md border border-blue-200 bg-white px-2 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-50">Usar {{ s.sugerido | number:'1.0-2' }}</button>
+                          }
+                        } @else if (!s.stockVerificado) { <p class="mt-1 text-[10px] text-amber-700">Verifica el stock antes de aplicar</p> }
+                      </div>
                     </td>
                     <td class="px-4 py-3">
                       <input type="number" min="0" step="0.01" [ngModel]="s.cantidad > 0 ? s.cantidad : null"
                         (ngModelChange)="actualizarCantidad(s, $event)" [attr.aria-label]="'Cantidad a pedir de ' + s.producto"
-                        placeholder="—"
-                        class="h-8 w-[95px] rounded-lg border border-slate-200 bg-[#f8fafc] px-2 text-center text-xs font-extrabold text-blue-700 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100">
+                        placeholder="0"
+                        class="h-10 w-[95px] rounded-lg border border-slate-200 bg-[#f8fafc] px-2 text-center text-xs font-extrabold text-blue-700 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100">
                     </td>
                   </tr>
                 } @empty {
@@ -360,8 +381,8 @@
           </div>
           <div class="flex flex-wrap items-center gap-4">
             <div class="text-right">
-              <span class="block text-[10px] font-bold text-slate-400">Cantidad total a solicitar</span>
-              <strong class="text-xl font-extrabold text-[#152945]">{{ totalSolicitado | number:'1.0-2' }}</strong>
+              <span class="block text-[10px] font-bold text-slate-500">3 · Revisar antes de enviar</span>
+              <strong class="text-sm font-extrabold text-[#152945]">{{ totalLineas }} materiales con cantidad</strong>
             </div>
             <button type="button" (click)="revisarPedido()" [disabled]="cargando || guardando"
               class="rounded-lg bg-[#2563eb] px-5 py-3 text-xs font-extrabold text-white hover:bg-blue-700 disabled:opacity-50">Revisar pedido →</button>

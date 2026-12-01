@@ -178,22 +178,46 @@ export class PedidosComponent implements OnInit {
     this.exito = (fila.recomendado === null ? 'Reposición mínima aplicada a ' : 'Cantidad estimada aplicada a ') + item.producto + '. Puedes ajustarla antes de guardar.';
   }
 
+  origenSugerencia(item: SugerenciaPedido): string {
+    if (item.sugerido === null) return 'Sin sugerencia';
+    switch (item.fuenteSugerencia) {
+      case 'PRONOSTICO': return 'Pronóstico de consumo';
+      case 'STOCK_MINIMO': return 'Reposición mínima';
+      case 'CONSUMO_CALCULADO': return 'Consumo histórico';
+      case 'EXCEL_SEPTIEMBRE': return 'Referencia de septiembre';
+      default: return 'Referencia del sistema';
+    }
+  }
+
+  sugerenciaAplicable(item: SugerenciaPedido): boolean {
+    return item.stockVerificado && item.sugerido !== null && Number.isFinite(Number(item.sugerido)) && Number(item.sugerido) > 0;
+  }
+
+  get sugerenciasPorAplicar(): number {
+    return this.productosFiltrados.filter(item => this.sugerenciaAplicable(item) && !(Number(item.cantidad) > 0)).length;
+  }
+
+  aplicarSugerencia(item: SugerenciaPedido): void {
+    if (this.cargando || this.guardando || this.revisionAbierta || !this.sugerenciaAplicable(item)) return;
+    this.actualizarCantidad(item, Number(item.sugerido));
+    this.error = '';
+    this.exito = 'Cantidad sugerida aplicada a ' + item.producto + '. Revisa el pedido antes de enviarlo.';
+  }
+
   aplicarSugerencias(): void {
+    if (this.cargando || this.guardando || this.revisionAbierta) return;
     let aplicadas = 0;
     const nuevo = new Set(this.seleccionados);
     for (const item of this.productosFiltrados) {
-      if (item.sugerido !== null && Number(item.sugerido) > 0) {
+      if (this.sugerenciaAplicable(item) && !(Number(item.cantidad) > 0)) {
         item.cantidad = Number(item.sugerido);
         nuevo.add(item.productoId);
         aplicadas++;
       }
     }
     this.seleccionados = nuevo;
-    this.exito = aplicadas
-      ? 'Se aplicaron ' + aplicadas + ' sugerencias verificables. Puedes ajustar las cantidades.'
-      : '';
-    if (!aplicadas) this.error = 'No hay sugerencias históricas positivas para los materiales visibles.';
-    else this.error = '';
+    this.exito = aplicadas ? 'Se agregaron ' + aplicadas + ' sugerencias visibles sin reemplazar cantidades existentes.' : '';
+    this.error = aplicadas ? '' : 'No hay sugerencias verificadas pendientes de aplicar en esta vista.';
   }
   get itemsParaRevision(): SugerenciaPedido[] {
     return this.sugerencias.filter(s => this.estaSeleccionado(s.productoId) && Number(s.cantidad) > 0);

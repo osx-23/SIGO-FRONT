@@ -4672,7 +4672,13 @@ th.sticky-name{
   padding: 10px 14px 12px;
 }
 .page:not(.modo-concentracion) .field > span,
-.page:not(.modo-concentracion) .week-label { font-size: .72rem; }
+.page:not(.modo-concentracion) .search-field > label,
+.page:not(.modo-concentracion) .week-label {
+  color: #475569;
+  font-size: .72rem;
+  font-weight: 850;
+  letter-spacing: .025em;
+}
 .page:not(.modo-concentracion) .field input,
 .page:not(.modo-concentracion) .field select { font-size: .8rem; min-height: 38px; }
 .page:not(.modo-concentracion) .search-field { position: relative; }

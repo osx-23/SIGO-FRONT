@@ -177,7 +177,7 @@ export class DistribucionControladorComponent
 
   busqueda = '';
 
-  filtroSemana = 1;
+  filtroSemana = 0;
 
   cargando = false;
 
@@ -910,7 +910,7 @@ export class DistribucionControladorComponent
     this.mes =
       mes;
 
-    this.filtroSemana = 1;
+    this.filtroSemana = 0;
 
     this.cargar();
   }

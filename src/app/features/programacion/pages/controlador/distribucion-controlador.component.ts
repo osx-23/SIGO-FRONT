@@ -107,6 +107,9 @@ export class DistribucionControladorComponent
 
   readonly modoConcentracion = inject(ModoConcentracionService);
   mostrarCoberturaConcentracion = false;
+  mostrarCoberturaNormal = false;
+  private scrollNormalAgentes = 0;
+  private scrollNormalCasetas = 0;
   private scrollVerticalDistribucion = 0;
   private scrollVerticalCobertura = 0;
 
@@ -724,6 +727,30 @@ export class DistribucionControladorComponent
       destino.scrollTop = desdeCobertura
         ? this.scrollVerticalDistribucion
         : this.scrollVerticalCobertura;
+    }
+  }
+
+  /** Alterna exclusivamente las matrices de la vista normal. */
+  alternarCoberturaNormal(): void {
+    if (this.modoConcentracion.activo()) return;
+    const desdeCobertura = this.mostrarCoberturaNormal;
+    const origen = desdeCobertura
+      ? this.tablaCasetas?.nativeElement
+      : this.tablaSuperior?.nativeElement;
+    const posicionHorizontal = origen?.scrollLeft ?? 0;
+    if (desdeCobertura) {
+      this.scrollNormalCasetas = origen?.scrollTop ?? 0;
+    } else {
+      this.scrollNormalAgentes = origen?.scrollTop ?? 0;
+    }
+    this.mostrarCoberturaNormal = !desdeCobertura;
+    this.cdr.detectChanges();
+    const destino = desdeCobertura
+      ? this.tablaSuperior?.nativeElement
+      : this.tablaCasetas?.nativeElement;
+    if (destino) {
+      destino.scrollLeft = posicionHorizontal;
+      destino.scrollTop = desdeCobertura ? this.scrollNormalAgentes : this.scrollNormalCasetas;
     }
   }
 
@@ -6155,7 +6182,7 @@ export class DistribucionControladorComponent
         ? this.tablaCasetas?.nativeElement
         : this.tablaSuperior?.nativeElement;
 
-    if (!fuente || !destino) {
+    if (!fuente || !destino || !fuente.clientWidth || !destino.clientWidth) {
       return;
     }
 

@@ -3813,20 +3813,23 @@ th.sticky-name{
   height:45px;
   padding:4px 2px;
 }
-.page.modo-concentracion .distribution-table .sticky-code {
+.page.modo-concentracion .distribution-table .sticky-code,
+.page.modo-concentracion .coverage-table .sticky-code {
   left:0;
   width:58px;
   min-width:58px;
   max-width:58px;
   font-size:.66rem;
 }
-.page.modo-concentracion .distribution-table .sticky-name {
+.page.modo-concentracion .distribution-table .sticky-name,
+.page.modo-concentracion .coverage-table .sticky-name {
   left:58px;
   width:235px;
   min-width:235px;
   max-width:235px;
 }
-.page.modo-concentracion .distribution-table .day-column {
+.page.modo-concentracion .distribution-table .day-column,
+.page.modo-concentracion .coverage-table .day-column {
   width:78px;
   min-width:78px;
   max-width:78px;
@@ -3975,18 +3978,21 @@ th.sticky-name{
   .page.modo-concentracion .agents-scroll {
     height:max(280px,calc(100dvh - 258px));
   }
-  .page.modo-concentracion .distribution-table .sticky-code {
+  .page.modo-concentracion .distribution-table .sticky-code,
+  .page.modo-concentracion .coverage-table .sticky-code {
     width:52px;
     min-width:52px;
     max-width:52px;
   }
-  .page.modo-concentracion .distribution-table .sticky-name {
+  .page.modo-concentracion .distribution-table .sticky-name,
+  .page.modo-concentracion .coverage-table .sticky-name {
     left:52px;
     width:205px;
     min-width:205px;
     max-width:205px;
   }
-  .page.modo-concentracion .distribution-table .day-column {
+  .page.modo-concentracion .distribution-table .day-column,
+  .page.modo-concentracion .coverage-table .day-column {
     width:74px;
     min-width:74px;
     max-width:74px;
@@ -3996,18 +4002,21 @@ th.sticky-name{
   .page.modo-concentracion .agents-scroll {
     height:max(260px,calc(100dvh - 287px));
   }
-  .page.modo-concentracion .distribution-table .sticky-code {
+  .page.modo-concentracion .distribution-table .sticky-code,
+  .page.modo-concentracion .coverage-table .sticky-code {
     width:48px;
     min-width:48px;
     max-width:48px;
   }
-  .page.modo-concentracion .distribution-table .sticky-name {
+  .page.modo-concentracion .distribution-table .sticky-name,
+  .page.modo-concentracion .coverage-table .sticky-name {
     left:48px;
     width:170px;
     min-width:170px;
     max-width:170px;
   }
-  .page.modo-concentracion .distribution-table .day-column {
+  .page.modo-concentracion .distribution-table .day-column,
+  .page.modo-concentracion .coverage-table .day-column {
     width:69px;
     min-width:69px;
     max-width:69px;
@@ -4086,18 +4095,21 @@ th.sticky-name{
 .page.modo-concentracion {
   padding-inline:7px;
 }
-.page.modo-concentracion .distribution-table .sticky-code {
+.page.modo-concentracion .distribution-table .sticky-code,
+.page.modo-concentracion .coverage-table .sticky-code {
   width:52px;
   min-width:52px;
   max-width:52px;
 }
-.page.modo-concentracion .distribution-table .sticky-name {
+.page.modo-concentracion .distribution-table .sticky-name,
+.page.modo-concentracion .coverage-table .sticky-name {
   left:52px;
   width:210px;
   min-width:210px;
   max-width:210px;
 }
-.page.modo-concentracion .distribution-table .day-column {
+.page.modo-concentracion .distribution-table .day-column,
+.page.modo-concentracion .coverage-table .day-column {
   width:70px;
   min-width:70px;
   max-width:70px;
@@ -4124,18 +4136,21 @@ th.sticky-name{
   }
 }
 @media (max-width:800px) {
-  .page.modo-concentracion .distribution-table .sticky-code {
+  .page.modo-concentracion .distribution-table .sticky-code,
+  .page.modo-concentracion .coverage-table .sticky-code {
     width:48px;
     min-width:48px;
     max-width:48px;
   }
-  .page.modo-concentracion .distribution-table .sticky-name {
+  .page.modo-concentracion .distribution-table .sticky-name,
+  .page.modo-concentracion .coverage-table .sticky-name {
     left:48px;
     width:190px;
     min-width:190px;
     max-width:190px;
   }
-  .page.modo-concentracion .distribution-table .day-column {
+  .page.modo-concentracion .distribution-table .day-column,
+  .page.modo-concentracion .coverage-table .day-column {
     width:66px;
     min-width:66px;
     max-width:66px;
@@ -4160,18 +4175,21 @@ th.sticky-name{
     padding:6px 8px;
     font-size:.68rem;
   }
-  .page.modo-concentracion .distribution-table .sticky-code {
+  .page.modo-concentracion .distribution-table .sticky-code,
+  .page.modo-concentracion .coverage-table .sticky-code {
     width:46px;
     min-width:46px;
     max-width:46px;
   }
-  .page.modo-concentracion .distribution-table .sticky-name {
+  .page.modo-concentracion .distribution-table .sticky-name,
+  .page.modo-concentracion .coverage-table .sticky-name {
     left:46px;
     width:158px;
     min-width:158px;
     max-width:158px;
   }
-  .page.modo-concentracion .distribution-table .day-column {
+  .page.modo-concentracion .distribution-table .day-column,
+  .page.modo-concentracion .coverage-table .day-column {
     width:63px;
     min-width:63px;
     max-width:63px;
@@ -4404,8 +4422,8 @@ th.sticky-name{
   margin-bottom: 0;
 }
 .page.modo-concentracion > .coverage-card.focus-coverage-visible {
-  flex: .65 1 0;
-  margin-top: 8px;
+  flex: 1 1 0;
+  margin-top: 0;
 }
 .page.modo-concentracion .agents-card > .card-head,
 .page.modo-concentracion .coverage-card > .card-head {
@@ -4477,5 +4495,56 @@ th.sticky-name{
   .page.modo-concentracion > .coverage-card.focus-coverage-visible {
     flex-basis: 220px;
     min-height: 220px;
+  }
+}
+
+
+/* Cobertura y distribución son dos vistas excluyentes en concentración. */
+.page.modo-concentracion.focus-coverage-mode > .agents-card {
+  display: none;
+}
+.page.modo-concentracion.focus-coverage-mode > .coverage-card {
+  flex: 1 1 0;
+  margin: 0;
+}
+.page.modo-concentracion .coverage-card > .card-head {
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  gap: 10px;
+}
+.page.modo-concentracion .coverage-head-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 14px;
+}
+.page.modo-concentracion .coverage-legend {
+  flex-basis: 100%;
+}
+.page.modo-concentracion .coverage-table thead th {
+  height: 45px;
+}
+.page.modo-concentracion .coverage-table tbody td {
+  height: 42px;
+  padding: 3px;
+}
+.page.modo-concentracion .coverage-table .coverage-cell {
+  text-align: center;
+}
+.page.modo-concentracion .coverage-table .coverage-location strong {
+  font-size: .75rem;
+}
+.page.modo-concentracion .coverage-table .coverage-number {
+  min-width: 36px;
+  font-size: .75rem;
+}
+@media (max-width: 900px) {
+  .page.modo-concentracion .coverage-head-actions {
+    justify-content: flex-start;
+  }
+  .page.modo-concentracion .coverage-legend {
+    justify-content: flex-start;
   }
 }

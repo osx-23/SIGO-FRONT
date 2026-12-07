@@ -255,6 +255,8 @@ export class DistribucionControladorComponent
 
   modalUbicacionesAbierto = false;
 
+  formularioUbicacionAbierto = false;
+
   modalRestriccionesAbierto = false;
 
   cargandoRestriccionesModal = false;
@@ -5593,10 +5595,24 @@ export class DistribucionControladorComponent
   }
 
 
+  abrirFormularioNuevaUbicacion(): void {
+    if (!this.configPlazaId || this.cargandoConfiguracion ||
+        this.guardandoUbicacion || this.procesandoUbicacionId !== null ||
+        this.guardandoFlujoUbicacionId !== null) return;
+
+    this.resetFormularioUbicacion();
+    this.errorConfiguracion = '';
+    this.mensajeConfiguracion = '';
+    this.formularioUbicacionAbierto = true;
+    this.cdr.detectChanges();
+  }
+
+
   editarUbicacion(
     ubicacion: Ubicacion
   ): void {
 
+    this.formularioUbicacionAbierto = true;
     this.ubicacionEditandoId =
       ubicacion.id;
 
@@ -5816,6 +5832,7 @@ export class DistribucionControladorComponent
 
   private resetFormularioUbicacion(): void {
 
+    this.formularioUbicacionAbierto = false;
     this.ubicacionEditandoId =
       null;
 

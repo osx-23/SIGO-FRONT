@@ -181,24 +181,6 @@
       </button>
 
       <button
-        class="secondary"
-        type="button"
-        (click)="exportarJsonDiagnostico()"
-        [disabled]="
-          cargando ||
-          exportandoJson ||
-          !plazaId ||
-          programaciones.length === 0
-        "
-      >
-        {{
-          exportandoJson
-            ? 'Exportando...'
-            : 'Exportar JSON'
-        }}
-      </button>
-
-      <button
         class="secondary focus-enter-button"
         type="button"
         (click)="activarModoConcentracion()"
@@ -1785,6 +1767,7 @@
             <select
               [ngModel]="configPlazaId"
               (ngModelChange)="cambiarPlazaConfiguracion($event)"
+              [disabled]="guardandoUbicacion || procesandoUbicacionId !== null"
             >
               @for(plaza of plazas; track plaza.id){
                 <option [ngValue]="plaza.id">
@@ -1810,8 +1793,9 @@
           </div>
         }
 
-        <div class="locations-grid">
+        <div class="locations-grid locations-single-view">
 
+          @if(!formularioUbicacionAbierto){
           <section class="locations-list-panel">
             <div class="locations-section-head">
               <div>
@@ -1819,9 +1803,19 @@
                 <span>Activas e inactivas de la plaza seleccionada</span>
               </div>
 
-              <span class="locations-count">
-                {{ ubicacionesConfiguracion.length }}
-              </span>
+              <div class="locations-list-actions">
+                <span class="locations-count">
+                  {{ ubicacionesConfiguracion.length }}
+                </span>
+                <button
+                  class="primary"
+                  type="button"
+                  (click)="abrirFormularioNuevaUbicacion()"
+                  [disabled]="!configPlazaId || cargandoConfiguracion || guardandoUbicacion || procesandoUbicacionId !== null || guardandoFlujoUbicacionId !== null"
+                >
+                  + Añadir ubicación
+                </button>
+              </div>
             </div>
 
             @if(cargandoConfiguracion){
@@ -1928,8 +1922,9 @@
               </div>
             }
           </section>
+          } @else {
 
-          <section class="location-form-panel">
+          <section class="location-form-panel location-form-view">
             <div class="locations-section-head">
               <div>
                 <strong>
@@ -2015,16 +2010,14 @@
               </div>
 
               <div class="location-form-actions">
-                @if(ubicacionEditandoId !== null){
-                  <button
-                    class="secondary"
-                    type="button"
-                    (click)="cancelarEdicionUbicacion()"
-                    [disabled]="guardandoUbicacion"
-                  >
-                    Cancelar edición
-                  </button>
-                }
+                <button
+                  class="secondary"
+                  type="button"
+                  (click)="cancelarEdicionUbicacion()"
+                  [disabled]="guardandoUbicacion"
+                >
+                  Cancelar y volver
+                </button>
 
                 <button
                   class="primary"
@@ -2041,6 +2034,7 @@
               </div>
             </div>
           </section>
+          }
 
         </div>
 

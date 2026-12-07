@@ -761,16 +761,20 @@
   <section class="card coverage-card" [class.focus-coverage-visible]="mostrarCoberturaConcentracion">
 
     <div class="card-head table-card-head">
-      <div>
-        <span class="eyebrow">COBERTURA</span>
-        <h2>Casetas asignadas y pendientes</h2>
-        <p>
-          Revisa qué casetas ya cuentan con agente y cuáles todavía necesitan
-          asignación para los días seleccionados.
-        </p>
-      </div>
+      @if (!modoConcentracion.activo()) {
+        <div>
+          <span class="eyebrow">COBERTURA</span>
+          <h2>Casetas asignadas y pendientes</h2>
+          <p>
+            Revisa qué casetas ya cuentan con agente y cuáles todavía necesitan
+            asignación para los días seleccionados.
+          </p>
+        </div>
+      }
 
-      <div class="coverage-head-actions">
+      <div class="coverage-head-actions"
+        [style.width]="modoConcentracion.activo() ? '100%' : null"
+        [style.justify-content]="modoConcentracion.activo() ? 'space-between' : null">
         @if (modoConcentracion.activo() && mostrarCoberturaConcentracion) {
           <div class="distribution-head-tools">
             <label class="focus-days-toggle">
@@ -820,7 +824,7 @@
           </div>
         </div>
 
-        <div class="coverage-legend">
+        <div class="coverage-legend" [style.flex-basis]="modoConcentracion.activo() ? 'auto' : null">
           <span><i class="legend-dot complete"></i> Completa</span>
           <span><i class="legend-dot partial"></i> Parcial</span>
           <span><i class="legend-dot missing"></i> Sin asignar</span>

@@ -114,15 +114,6 @@
         </svg>
         Modo concentración
       </button>
-        <button type="button" class="secondary normal-view-toggle"
-          (click)="alternarCoberturaNormal()"
-          [attr.aria-pressed]="mostrarCoberturaNormal"
-          [attr.aria-controls]="mostrarCoberturaNormal ? 'normal-coverage-card' : 'normal-agents-card'">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 4h16v16H4zM4 10h16M10 4v16"/>
-          </svg>
-          {{ mostrarCoberturaNormal ? 'Volver a distribución' : 'Ver cobertura' }}
-        </button>
       </div>
 
       <div class="normal-action-group normal-secondary-actions">
@@ -501,36 +492,6 @@
 
     </div>
 
-    <div class="week-row">
-      <div>
-        <span class="week-label">Días a mostrar</span>
-
-        <div class="segmented week-segmented">
-          @for(semana of semanasDisponibles; track semana){
-            <button
-              type="button"
-              [class.active]="filtroSemana === semana"
-              (click)="cambiarSemana(semana)"
-            >
-              Semana {{ semana }}
-            </button>
-          }
-
-          <button
-            type="button"
-            [class.active]="filtroSemana === 0"
-            (click)="cambiarSemana(0)"
-          >
-            Mes completo
-          </button>
-        </div>
-      </div>
-
-      <div class="current-range">
-        <span>Rango visible</span>
-        <strong>{{ rangoSemanaTexto }}</strong>
-      </div>
-    </div>
   </section>
 
 
@@ -587,6 +548,15 @@
           </div>
         } @else {
           <span class="normal-agent-count">{{ agentesFiltrados.length }} agentes</span>
+          <button type="button" class="secondary normal-view-toggle"
+            (click)="alternarCoberturaNormal()"
+            [attr.aria-pressed]="mostrarCoberturaNormal"
+            aria-controls="normal-coverage-card">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 4h16v16H4zM4 10h16M10 4v16"/>
+            </svg>
+            Ver cobertura
+          </button>
         }
       </div>
     </div>
@@ -671,8 +641,8 @@
 
                       <div
                         class="assignment-cell"
-                        [ngClass]="modoConcentracion.activo() ? claseEstado(p.estado) : null"
-                        [class.focus-operational]="modoConcentracion.activo() && esOperativo(p.estado)"
+                        [ngClass]="claseEstado(p.estado)"
+                        [class.focus-operational]="esOperativo(p.estado)"
                         [class.assignment-observation]="tieneObservacion(p.programacionId)"
                         [title]="
                           tieneObservacion(p.programacionId)
@@ -700,7 +670,7 @@
                                   : 'Asignar caseta · Turno ' + p.estado
                               "
                             >
-                              <option [ngValue]="null">{{ modoConcentracion.activo() ? p.estado : 'Asignar' }}</option>
+                              <option [ngValue]="null">{{ p.estado }}</option>
 
                               @for(ubicacion of ubicacionesParaTurno(p.estado, p.programacionId); track ubicacion.id){
                                 <option
@@ -825,6 +795,17 @@
           <span><i class="legend-dot missing"></i> Sin asignar</span>
           <span><i class="legend-dot inactive"></i> Sin operación</span>
         </div>
+        @if (!modoConcentracion.activo()) {
+          <button type="button" class="secondary normal-view-toggle"
+            (click)="alternarCoberturaNormal()"
+            [attr.aria-pressed]="mostrarCoberturaNormal"
+            aria-controls="normal-agents-card">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 4h16v16H4zM4 10h16M10 4v16"/>
+            </svg>
+            Volver a distribución
+          </button>
+        }
       </div>
     </div>
 

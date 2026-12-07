@@ -4373,3 +4373,109 @@ th.sticky-name{
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Modo concentración: la matriz ocupa el espacio real disponible.
+   La cabecera y los controles inferiores no se desplazan con las filas. */
+.page.modo-concentracion {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  max-height: 100dvh;
+  overflow: auto;
+}
+.page.modo-concentracion > .focus-toolbar,
+.page.modo-concentracion > .alert {
+  flex: 0 0 auto;
+}
+.page.modo-concentracion > section[aria-label] {
+  flex: 0 1 auto;
+  max-height: 25vh;
+  overflow: auto;
+}
+.page.modo-concentracion > .agents-card,
+.page.modo-concentracion > .coverage-card.focus-coverage-visible {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.page.modo-concentracion > .coverage-card.focus-coverage-visible {
+  flex: .65 1 0;
+  margin-top: 8px;
+}
+.page.modo-concentracion .agents-card > .card-head,
+.page.modo-concentracion .coverage-card > .card-head {
+  flex: 0 0 auto;
+}
+.page.modo-concentracion .agents-scroll,
+.page.modo-concentracion .coverage-scroll {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: auto;
+  scrollbar-color: #8195b2 #e8eef6;
+}
+.page.modo-concentracion .table-scroll::-webkit-scrollbar {
+  width: 15px;
+  height: 15px;
+}
+.page.modo-concentracion .table-scroll::-webkit-scrollbar-track {
+  background: #e8eef6;
+}
+.page.modo-concentracion .table-scroll::-webkit-scrollbar-thumb {
+  background: #8195b2;
+  border: 2px solid #e8eef6;
+}
+.page.modo-concentracion .table-scroll::-webkit-scrollbar-thumb:hover {
+  background: #526d91;
+}
+.focus-scroll-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-top: 1px solid #dfe7f1;
+  background: #f8fbff;
+  color: #64748b;
+  font-size: .68rem;
+}
+.focus-scroll-button {
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid #c8d6e8;
+  border-radius: 7px;
+  background: #fff;
+  color: #234b87;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.focus-scroll-button:hover {
+  background: #eaf2ff;
+  border-color: #93b4e5;
+}
+.focus-scroll-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+@media (max-width: 560px) {
+  .focus-scroll-controls > span { display: none; }
+  .focus-scroll-button { flex: 1 1 0; }
+}
+/* Ventanas excepcionalmente bajas: conservar acceso a todos los controles. */
+@media (max-height: 420px) {
+  .page.modo-concentracion > .agents-card,
+  .page.modo-concentracion > .coverage-card.focus-coverage-visible {
+    flex-basis: 220px;
+    min-height: 220px;
+  }
+}

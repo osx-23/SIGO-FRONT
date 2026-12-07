@@ -738,17 +738,6 @@
           </tbody>
         </table>
       </div>
-      @if (modoConcentracion.activo()) {
-        <div class="focus-scroll-controls" aria-label="Desplazamiento horizontal de días">
-          <button type="button" class="focus-scroll-button"
-            (click)="tablaSuperior.scrollLeft = tablaSuperior.scrollLeft - tablaSuperior.clientWidth / 2"
-            aria-label="Ver días anteriores">‹ Días anteriores</button>
-          <span>Desplaza la barra para ver más días</span>
-          <button type="button" class="focus-scroll-button"
-            (click)="tablaSuperior.scrollLeft = tablaSuperior.scrollLeft + tablaSuperior.clientWidth / 2"
-            aria-label="Ver días siguientes">Días siguientes ›</button>
-        </div>
-      }
     }
 
   </section>

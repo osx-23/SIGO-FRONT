@@ -61,58 +61,37 @@
     </div>
   }
 
-  <header
-    class="mb-4 rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm shadow-slate-200/60 sm:p-8"
-  >
-    <div class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-      <div class="flex items-start gap-4">
-        <div
-          class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-600"
-          aria-hidden="true"
-        >
-          <svg viewBox="0 0 24 24" fill="none" class="h-6 w-6" stroke="currentColor" stroke-width="1.9">
-            <path d="M4 4h16v5H4V4Zm0 7h5v9H4v-9Zm7 0h9v4h-9v-4Zm0 6h9v3h-9v-3Z" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-
-        <div>
-          <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-600">
-            Controlador · Distribución
-          </p>
-
-          <h1 class="mt-1.5 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
-            Asignación diaria de casetas
-          </h1>
-
-          <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-500">
-            Asigna casetas por día y turno. La tabla de agentes y la cobertura
-            se desplazan juntas para mantener siempre los mismos días visibles.
-          </p>
-        </div>
+  <header class="normal-header">
+    <div class="normal-heading">
+      <div>
+        <span class="normal-kicker">Programación</span>
+        <h1>Asignación diaria de casetas</h1>
+        <p>Selecciona el período, asigna las casetas y revisa la cobertura.</p>
       </div>
-
-      <div class="header-actions">
-      @if(esSupervisor){
+      <div class="normal-save-actions">
+        <span class="normal-save-status" [class.has-changes]="cambios.size > 0" role="status">
+          <i aria-hidden="true"></i>
+          {{ cambios.size === 0 ? 'Sin cambios pendientes' : cambios.size + ' cambio(s) sin guardar' }}
+        </span>
         <button
-          class="secondary"
-          type="button"
-          (click)="abrirConfiguracionUbicaciones()"
-        >
-          Configurar casetas
-        </button>
+        class="primary"
+        type="button"
+        (click)="guardar()"
+        [disabled]="guardando || cambios.size === 0"
+      >
+        {{ guardando ? 'Guardando...' : 'Guardar cambios' }}
 
-        <button
-          class="secondary"
-          type="button"
-          (click)="abrirModalRestriccionesAgentes()"
-          [disabled]="cargando || !plazaId"
-        >
-          Restringir casetas
-        </button>
-      }
+        @if(cambios.size > 0){
+          <span class="badge">{{ cambios.size }}</span>
+        }
+      </button>
+      </div>
+    </div>
 
-      @if(puedeGenerarDistribucion){
-        <button
+    <div class="normal-actionbar">
+      <div class="normal-action-group">
+        @if(puedeGenerarDistribucion){
+          <button
           class="secondary generator-button"
           type="button"
           (click)="abrirGeneradorDistribucion()"
@@ -120,9 +99,24 @@
         >
           Generar distribución
         </button>
-      }
+        }
+        <button
+        class="secondary focus-enter-button"
+        type="button"
+        (click)="activarModoConcentracion()"
+        title="Ampliar el espacio para asignar casetas"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+          width="18" height="18" aria-hidden="true">
+          <path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/>
+        </svg>
+        Modo concentración
+      </button>
+      </div>
 
-      <input
+      <div class="normal-action-group normal-secondary-actions">
+        <input
         #archivoExcel
         type="file"
         accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -130,20 +124,23 @@
         aria-label="Seleccionar Excel de distribución"
         (change)="previsualizarCasetasJsonDesdeExcel($event)"
       />
-      <button
+        <details class="normal-action-menu" #menuArchivos
+          (keydown.escape)="menuArchivos.open = false">
+          <summary class="secondary">Archivos y reportes <span aria-hidden="true">⌄</span></summary>
+          <div class="normal-menu-panel">
+            <button
         class="secondary"
         type="button"
-        (click)="archivoExcel.click()"
+        (click)="menuArchivos.open = false; archivoExcel.click()"
         [disabled]="cargando || guardando || importandoExcel || leyendoTurnosCasetas || !plazaId || cambios.size > 0"
         title="Leer Excel semanal o mensual; revisar primero turnos y luego casetas"
       >
         {{ importandoExcel || leyendoTurnosCasetas ? 'Analizando Excel...' : 'Importar Excel' }}
       </button>
-
-      <button
+            <button
         class="secondary"
         type="button"
-        (click)="exportarReporteExcel()"
+        (click)="menuArchivos.open = false; exportarReporteExcel()"
         [disabled]="cargando || guardando || generandoReporteExcel ||
           !plazaId || programaciones.length === 0 || cambios.size > 0"
         [title]="cambios.size > 0 ? 'Guarda primero los cambios pendientes' :
@@ -153,11 +150,10 @@
       >
         {{ generandoReporteExcel ? 'Exportando Excel...' : 'Exportar Excel' }}
       </button>
-
-      <button
+            <button
         class="secondary"
         type="button"
-        (click)="exportarReporteMatrizPdf()"
+        (click)="menuArchivos.open = false; exportarReporteMatrizPdf()"
         [disabled]="
           cargando ||
           guardando ||
@@ -180,34 +176,32 @@
             : 'Exportar PDF'
         }}
       </button>
-
-      <button
-        class="secondary focus-enter-button"
-        type="button"
-        (click)="activarModoConcentracion()"
-        title="Ampliar el espacio para asignar casetas"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-          width="18" height="18" aria-hidden="true">
-          <path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/>
-        </svg>
-        Modo concentración
-      </button>
-
-      <button
-        class="primary"
-        type="button"
-        (click)="guardar()"
-        [disabled]="guardando || cambios.size === 0"
-      >
-        {{ guardando ? 'Guardando...' : 'Guardar cambios' }}
-
-        @if(cambios.size > 0){
-          <span class="badge">{{ cambios.size }}</span>
+          </div>
+        </details>
+        @if(esSupervisor){
+          <details class="normal-action-menu" #menuConfiguracion
+            (keydown.escape)="menuConfiguracion.open = false">
+            <summary class="secondary">Configuración <span aria-hidden="true">⌄</span></summary>
+            <div class="normal-menu-panel">
+              <button
+          class="secondary"
+          type="button"
+          (click)="menuConfiguracion.open = false; abrirConfiguracionUbicaciones()"
+        >
+          Configurar casetas
+        </button>
+              <button
+          class="secondary"
+          type="button"
+          (click)="menuConfiguracion.open = false; abrirModalRestriccionesAgentes()"
+          [disabled]="cargando || !plazaId"
+        >
+          Restringir casetas
+        </button>
+            </div>
+          </details>
         }
-      </button>
-    </div>
+      </div>
     </div>
   </header>
 
@@ -435,7 +429,8 @@
   <!-- FILTROS PRINCIPALES -->
   <!-- ===================================================== -->
 
-  <section class="filters-card">
+  <section class="filters-card" aria-label="Filtros de distribución">
+    <div class="normal-filter-title">Período de trabajo</div>
     <div class="filters-grid">
 
       @if(esSupervisor){
@@ -481,6 +476,9 @@
           [(ngModel)]="busqueda"
           placeholder="Código o nombre del agente"
         >
+        @if(busqueda){
+          <button class="normal-clear-search" type="button" (click)="busqueda = ''" aria-label="Limpiar búsqueda">×</button>
+        }
       </label>
 
 
@@ -489,7 +487,7 @@
 
     <div class="week-row">
       <div>
-        <span class="week-label">Semana</span>
+        <span class="week-label">Días a mostrar</span>
 
         <div class="segmented week-segmented">
           @for(semana of semanasDisponibles; track semana){
@@ -533,29 +531,18 @@
   <!-- RESUMEN -->
   <!-- ===================================================== -->
 
-  <section class="summary-grid">
+  <section class="summary-grid" aria-label="Resumen del período">
     <article class="summary-card">
-      <span>Agentes visibles</span>
       <strong>{{ agentesFiltrados.length }}</strong>
-      <small>Todos los agentes de la plaza</small>
+      <span>Agentes visibles</span>
     </article>
-
     <article class="summary-card">
-      <span>Días visibles</span>
       <strong>{{ diasVisibles.length }}</strong>
-      <small>{{ rangoSemanaTexto }}</small>
+      <span>Días visibles</span>
     </article>
-
     <article class="summary-card">
-      <span>Ubicaciones</span>
       <strong>{{ ubicaciones.length }}</strong>
-      <small>Casetas y apoyos configurados</small>
-    </article>
-
-    <article class="summary-card accent">
-      <span>Cambios pendientes</span>
-      <strong>{{ cambios.size }}</strong>
-      <small>{{ cambios.size === 0 ? 'Todo guardado' : 'Pendientes de guardar' }}</small>
+      <span>Ubicaciones</span>
     </article>
   </section>
 
@@ -571,10 +558,14 @@
       <div>
         <span class="eyebrow">AGENTES</span>
         <h2>Distribución</h2>
-        <p>
-          Se muestran aproximadamente 10 agentes por vista. Usa el scroll vertical
-          para continuar con los demás.
-        </p>
+        @if (!modoConcentracion.activo()) {
+          <p>Elige una caseta en cada turno A, B o C. Pulsa el nombre de un agente para ver su detalle.</p>
+        } @else {
+          <p>
+            Se muestran aproximadamente 10 agentes por vista. Usa el scroll vertical
+            para continuar con los demás.
+          </p>
+        }
       </div>
 
       <div class="distribution-head-tools">
@@ -597,6 +588,21 @@
         </div>
       </div>
     </div>
+
+    @if (!modoConcentracion.activo()) {
+      <div class="normal-table-guide">
+        <div class="legend" aria-label="Estados de programación">
+          <span class="estado-a">A · Turno A</span>
+          <span class="estado-b">B · Turno B</span>
+          <span class="estado-c">C · Turno C</span>
+          <span class="estado-d">D · Descanso</span>
+          <span class="estado-v">V · Vacaciones</span>
+          <span class="estado-com">COM · Compensación</span>
+          <span class="estado-dm">DM · Descanso médico</span>
+          <span class="estado-lic">LIC · Licencia</span>
+        </div>
+      </div>
+    }
 
     @if(cargando){
       <div class="empty">Cargando distribución...</div>
@@ -749,7 +755,7 @@
     <span class="sync-icon">↔</span>
     <span>
       Las dos tablas están sincronizadas horizontalmente.
-      Al mover los días arriba o abajo, ambas avanzan juntas.
+      Desplaza los días en cualquiera de las dos tablas.
     </span>
   </div>
 
@@ -764,11 +770,8 @@
       @if (!modoConcentracion.activo()) {
         <div>
           <span class="eyebrow">COBERTURA</span>
-          <h2>Casetas asignadas y pendientes</h2>
-          <p>
-            Revisa qué casetas ya cuentan con agente y cuáles todavía necesitan
-            asignación para los días seleccionados.
-          </p>
+          <h2>Cobertura de casetas</h2>
+          <p>Revisa las casetas sin asignar por día y turno.</p>
         </div>
       }
 
@@ -916,26 +919,7 @@
   <!-- INFORMACIÓN DE ESTADOS -->
   <!-- ===================================================== -->
 
-  <section class="status-help">
-    <div>
-      <strong>Estados de programación</strong>
-      <p>
-        Solo A, B y C permiten asignar caseta. Los demás estados bloquean
-        la selección porque no corresponden a un turno operativo.
-      </p>
-    </div>
 
-    <div class="legend">
-      <span class="estado-a">A · Turno A</span>
-      <span class="estado-b">B · Turno B</span>
-      <span class="estado-c">C · Turno C</span>
-      <span class="estado-d">D · Descanso</span>
-      <span class="estado-v">V · Vacaciones</span>
-      <span class="estado-com">COM · Compensación</span>
-      <span class="estado-dm">DM · Descanso médico</span>
-      <span class="estado-lic">LIC · Licencia</span>
-    </div>
-  </section>
 <!-- MODAL DETALLE DE CASETAS POR AGENTE -->
 @if(modalDetalleAgenteAbierto){
   @if(agenteSeleccionado; as agente){

@@ -1,4 +1,5 @@
-<section class="page" [class.modo-concentracion]="modoConcentracion.activo()">
+<section class="page" [class.modo-concentracion]="modoConcentracion.activo()"
+  [class.focus-coverage-mode]="modoConcentracion.activo() && mostrarCoberturaConcentracion">
 
   @if (modoConcentracion.activo()) {
     <div class="focus-toolbar" role="region" aria-label="Modo concentración de distribución">
@@ -6,7 +7,7 @@
         <span class="focus-mark" aria-hidden="true">▦</span>
         <div class="focus-heading">
           <span class="focus-eyebrow">Modo concentración · Controlador</span>
-          <h1>Asignación diaria de casetas</h1>
+          <h1>{{ mostrarCoberturaConcentracion ? 'Cobertura de casetas' : 'Asignación diaria de casetas' }}</h1>
           <div class="focus-meta">
             <span>{{ plazaTextoConcentracion }}</span>
             <span>{{ mesInput }}</span>
@@ -36,7 +37,7 @@
           [attr.aria-pressed]="mostrarCoberturaConcentracion"
           (click)="alternarCoberturaConcentracion()"
         >
-          {{ mostrarCoberturaConcentracion ? 'Ocultar cobertura' : 'Ver cobertura' }}
+          {{ mostrarCoberturaConcentracion ? 'Volver a distribución' : 'Ver cobertura' }}
         </button>
         <button
           type="button"
@@ -765,11 +766,22 @@
         <h2>Casetas asignadas y pendientes</h2>
         <p>
           Revisa qué casetas ya cuentan con agente y cuáles todavía necesitan
-          asignación para los mismos días mostrados arriba.
+          asignación para los días seleccionados.
         </p>
       </div>
 
       <div class="coverage-head-actions">
+        @if (modoConcentracion.activo() && mostrarCoberturaConcentracion) {
+          <div class="distribution-head-tools">
+            <label class="focus-days-toggle">
+              <input type="checkbox"
+                [(ngModel)]="ocultarDiasPasadosConcentracion"
+                (ngModelChange)="alCambiarDiasPasados()">
+              <span>Ocultar días pasados</span>
+            </label>
+            <span class="focus-days-count" aria-live="polite">{{ diasVisibles.length }} día(s) visibles</span>
+          </div>
+        }
         <div class="coverage-filter">
           <span>Turno</span>
 

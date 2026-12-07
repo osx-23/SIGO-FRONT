@@ -116,6 +116,11 @@
       </div>
 
       <div class="normal-action-group normal-secondary-actions">
+        @if(importandoExcel || leyendoTurnosCasetas || generandoReporteExcel || generandoReporteMatrizPdf){
+          <span class="normal-save-status" role="status">
+            {{ importandoExcel || leyendoTurnosCasetas ? 'Analizando Excel...' : (generandoReporteExcel ? 'Exportando Excel...' : 'Exportando PDF...') }}
+          </span>
+        }
         <input
         #archivoExcel
         type="file"
@@ -124,7 +129,7 @@
         aria-label="Seleccionar Excel de distribución"
         (change)="previsualizarCasetasJsonDesdeExcel($event)"
       />
-        <details class="normal-action-menu" #menuArchivos
+        <details class="normal-action-menu" name="distribucion-acciones" #menuArchivos
           (keydown.escape)="menuArchivos.open = false">
           <summary class="secondary">Archivos y reportes <span aria-hidden="true">⌄</span></summary>
           <div class="normal-menu-panel">
@@ -179,7 +184,7 @@
           </div>
         </details>
         @if(esSupervisor){
-          <details class="normal-action-menu" #menuConfiguracion
+          <details class="normal-action-menu" name="distribucion-acciones" #menuConfiguracion
             (keydown.escape)="menuConfiguracion.open = false">
             <summary class="secondary">Configuración <span aria-hidden="true">⌄</span></summary>
             <div class="normal-menu-panel">
@@ -470,16 +475,17 @@
         >
       </label>
 
-      <label class="field search-field">
-        <span>Buscar agente</span>
+      <div class="field search-field">
+        <label for="normal-agent-search"><span>Buscar agente</span></label>
         <input
+          id="normal-agent-search"
           [(ngModel)]="busqueda"
           placeholder="Código o nombre del agente"
         >
         @if(busqueda){
           <button class="normal-clear-search" type="button" (click)="busqueda = ''" aria-label="Limpiar búsqueda">×</button>
         }
-      </label>
+      </div>
 
 
 

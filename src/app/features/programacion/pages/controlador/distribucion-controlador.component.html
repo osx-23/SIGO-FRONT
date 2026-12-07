@@ -1,5 +1,6 @@
 <section class="page" [class.modo-concentracion]="modoConcentracion.activo()"
-  [class.focus-coverage-mode]="modoConcentracion.activo() && mostrarCoberturaConcentracion">
+  [class.focus-coverage-mode]="modoConcentracion.activo() && mostrarCoberturaConcentracion"
+  [class.normal-coverage-mode]="!modoConcentracion.activo() && mostrarCoberturaNormal">
 
   @if (modoConcentracion.activo()) {
     <div class="focus-toolbar" role="region" aria-label="Modo concentración de distribución">
@@ -113,6 +114,15 @@
         </svg>
         Modo concentración
       </button>
+        <button type="button" class="secondary normal-view-toggle"
+          (click)="alternarCoberturaNormal()"
+          [attr.aria-pressed]="mostrarCoberturaNormal"
+          [attr.aria-controls]="mostrarCoberturaNormal ? 'normal-coverage-card' : 'normal-agents-card'">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 4h16v16H4zM4 10h16M10 4v16"/>
+          </svg>
+          {{ mostrarCoberturaNormal ? 'Volver a distribución' : 'Ver cobertura' }}
+        </button>
       </div>
 
       <div class="normal-action-group normal-secondary-actions">
@@ -533,24 +543,6 @@
   }
 
 
-  <!-- ===================================================== -->
-  <!-- RESUMEN -->
-  <!-- ===================================================== -->
-
-  <section class="summary-grid" aria-label="Resumen del período">
-    <article class="summary-card">
-      <strong>{{ agentesFiltrados.length }}</strong>
-      <span>Agentes visibles</span>
-    </article>
-    <article class="summary-card">
-      <strong>{{ diasVisibles.length }}</strong>
-      <span>Días visibles</span>
-    </article>
-    <article class="summary-card">
-      <strong>{{ ubicaciones.length }}</strong>
-      <span>Ubicaciones</span>
-    </article>
-  </section>
 
 
 
@@ -558,15 +550,15 @@
   <!-- TABLA SUPERIOR: AGENTES -->
   <!-- ===================================================== -->
 
-  <section class="card agents-card">
+  <section class="card agents-card" id="normal-agents-card">
 
     <div class="card-head table-card-head">
       <div>
-        <span class="eyebrow">AGENTES</span>
+        @if (modoConcentracion.activo()) {
+          <span class="eyebrow">AGENTES</span>
+        }
         <h2>Distribución</h2>
-        @if (!modoConcentracion.activo()) {
-          <p>Elige una caseta en cada turno A, B o C. Pulsa el nombre de un agente para ver su detalle.</p>
-        } @else {
+        @if (modoConcentracion.activo()) {
           <p>
             Se muestran aproximadamente 10 agentes por vista. Usa el scroll vertical
             para continuar con los demás.
@@ -588,10 +580,14 @@
             {{ diasVisibles.length }} día(s) visibles
           </span>
         }
-        <div class="table-head-meta">
-          <strong>{{ agentesFiltrados.length }}</strong>
-          <span>agentes encontrados</span>
-        </div>
+        @if (modoConcentracion.activo()) {
+          <div class="table-head-meta">
+            <strong>{{ agentesFiltrados.length }}</strong>
+            <span>agentes encontrados</span>
+          </div>
+        } @else {
+          <span class="normal-agent-count">{{ agentesFiltrados.length }} agentes</span>
+        }
       </div>
     </div>
 
@@ -704,7 +700,7 @@
                                   : 'Asignar caseta · Turno ' + p.estado
                               "
                             >
-                              <option [ngValue]="null">{{ modoConcentracion.activo() ? p.estado : 'Sin asignar' }}</option>
+                              <option [ngValue]="null">{{ modoConcentracion.activo() ? p.estado : 'Asignar' }}</option>
 
                               @for(ubicacion of ubicacionesParaTurno(p.estado, p.programacionId); track ubicacion.id){
                                 <option
@@ -756,28 +752,18 @@
   </section>
 
 
-  <!-- SINCRONIZACIÓN -->
-  <div class="sync-message">
-    <span class="sync-icon">↔</span>
-    <span>
-      Las dos tablas están sincronizadas horizontalmente.
-      Desplaza los días en cualquiera de las dos tablas.
-    </span>
-  </div>
 
 
   <!-- ===================================================== -->
   <!-- TABLA INFERIOR: COBERTURA -->
   <!-- ===================================================== -->
 
-  <section class="card coverage-card" [class.focus-coverage-visible]="mostrarCoberturaConcentracion">
+  <section class="card coverage-card" id="normal-coverage-card" [class.focus-coverage-visible]="mostrarCoberturaConcentracion">
 
     <div class="card-head table-card-head">
       @if (!modoConcentracion.activo()) {
         <div>
-          <span class="eyebrow">COBERTURA</span>
           <h2>Cobertura de casetas</h2>
-          <p>Revisa las casetas sin asignar por día y turno.</p>
         </div>
       }
 

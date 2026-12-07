@@ -4316,3 +4316,60 @@ th.sticky-name{
     width:100%;
   }
 }
+
+
+/* Configuración de casetas: listado y formulario en vistas independientes. */
+.locations-grid.locations-single-view {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+.locations-single-view .locations-list-panel {
+  border-right: 0;
+  border-bottom: 0;
+}
+.locations-list-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.locations-single-view .location-form-view .location-form {
+  width: 100%;
+  max-width: 640px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 20px;
+}
+.locations-single-view .turn-config {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.locations-single-view .turn-config-title {
+  grid-column: 1 / -1;
+}
+.locations-single-view .location-form .turn-check {
+  flex-direction: row;
+  align-items: center;
+}
+.locations-single-view .location-form .turn-check input {
+  width: 16px;
+  min-height: 0;
+  height: 16px;
+  padding: 0;
+  flex-shrink: 0;
+}
+@media (max-width: 560px) {
+  .locations-single-view .locations-section-head {
+    flex-wrap: wrap;
+  }
+  .locations-list-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .locations-single-view .location-form-view .location-form {
+    padding: 14px;
+  }
+  .locations-single-view .turn-config {
+    grid-template-columns: 1fr;
+  }
+}

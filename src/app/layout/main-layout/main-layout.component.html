@@ -251,7 +251,7 @@
            RELEVOS
            =================================================== -->
 
-      @if (has('RELEVOS')) {
+      @if (has('RELEVOS') && !auth.tieneRol('SUPERVISOR', 'CONTROLADOR')) {
 
         <section class="nav-section">
 
@@ -418,28 +418,30 @@
 
             <div class="nav-section-content">
 
-              <a
-                routerLink="/incidencias/nueva"
-                routerLinkActive="active"
-                (click)="close()"
-                data-tooltip="Nueva incidencia"
-              >
+              @if (!auth.tieneRol('SUPERVISOR', 'CONTROLADOR')) {
+                <a
+                  routerLink="/incidencias/nueva"
+                  routerLinkActive="active"
+                  (click)="close()"
+                  data-tooltip="Nueva incidencia"
+                >
 
-                <span class="nav-icon">
+                  <span class="nav-icon">
 
-                  <svg viewBox="0 0 24 24">
-                    <path
-                      d="M11 3h2v8h-2V3Zm0 10h2v2h-2v-2Zm1-11a10 10 0 1 1-7.1 2.9A9.94 9.94 0 0 1 12 2Zm0 2a8 8 0 1 0 5.66 2.34A7.95 7.95 0 0 0 12 4Z"
-                    />
-                  </svg>
+                    <svg viewBox="0 0 24 24">
+                      <path
+                        d="M11 3h2v8h-2V3Zm0 10h2v2h-2v-2Zm1-11a10 10 0 1 1-7.1 2.9A9.94 9.94 0 0 1 12 2Zm0 2a8 8 0 1 0 5.66 2.34A7.95 7.95 0 0 0 12 4Z"
+                      />
+                    </svg>
 
-                </span>
+                  </span>
 
-                <span class="nav-label">
-                  Nueva incidencia
-                </span>
+                  <span class="nav-label">
+                    Nueva incidencia
+                  </span>
 
-              </a>
+                </a>
+              }
 
 
               <a
@@ -454,40 +456,42 @@
                 <span class="nav-label">Visitas de Invermet</span>
               </a>
 
-              <a
-                routerLink="/incidencias/historial"
-                routerLinkActive="active"
-                (click)="close()"
-                data-tooltip="Historial de incidencias"
-              >
+              @if (!auth.tieneRol('SUPERVISOR', 'CONTROLADOR')) {
+                <a
+                  routerLink="/incidencias/historial"
+                  routerLinkActive="active"
+                  (click)="close()"
+                  data-tooltip="Historial de incidencias"
+                >
 
-                <span class="nav-icon">
+                  <span class="nav-icon">
 
-                  <svg viewBox="0 0 24 24">
-                    <path
-                      d="M5 3h14v18H5V3Zm2 2v14h10V5H7Zm2 3h6v2H9V8Zm0 4h6v2H9v-2Zm0 4h4v2H9v-2Z"
-                    />
-                  </svg>
+                    <svg viewBox="0 0 24 24">
+                      <path
+                        d="M5 3h14v18H5V3Zm2 2v14h10V5H7Zm2 3h6v2H9V8Zm0 4h6v2H9v-2Zm0 4h4v2H9v-2Z"
+                      />
+                    </svg>
 
-                </span>
-
-                <span class="nav-label">
-                  Historial de incidencias
-                </span>
-
-
-                @if (
-                  puedeVerAvisosIncidencias() &&
-                  incidenciasPendientes() > 0
-                ) {
-
-                  <span class="nav-badge">
-                    {{ incidenciasPendientes() }}
                   </span>
 
-                }
+                  <span class="nav-label">
+                    Historial de incidencias
+                  </span>
 
-              </a>
+
+                  @if (
+                    puedeVerAvisosIncidencias() &&
+                    incidenciasPendientes() > 0
+                  ) {
+
+                    <span class="nav-badge">
+                      {{ incidenciasPendientes() }}
+                    </span>
+
+                  }
+
+                </a>
+              }
 
               @if (auth.tieneRol('SUPERVISOR','CONTROLADOR')) {
                 <a

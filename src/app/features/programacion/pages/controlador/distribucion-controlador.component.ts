@@ -107,6 +107,8 @@ export class DistribucionControladorComponent
 
   readonly modoConcentracion = inject(ModoConcentracionService);
   mostrarCoberturaConcentracion = false;
+  private scrollVerticalDistribucion = 0;
+  private scrollVerticalCobertura = 0;
 
   /** Filtro opcional, únicamente en modo concentración. */
   ocultarDiasPasadosConcentracion = false;
@@ -679,6 +681,8 @@ export class DistribucionControladorComponent
     this.busquedaAnteriorConcentracion = this.busqueda;
     this.busqueda = '';
     this.mostrarCoberturaConcentracion = false;
+    this.scrollVerticalDistribucion = 0;
+    this.scrollVerticalCobertura = 0;
     this.cambiarSemana(0);
     this.modoConcentracion.activar();
   }
@@ -698,7 +702,29 @@ export class DistribucionControladorComponent
   }
 
   alternarCoberturaConcentracion(): void {
-    this.mostrarCoberturaConcentracion = !this.mostrarCoberturaConcentracion;
+    const desdeCobertura = this.mostrarCoberturaConcentracion;
+    const origen = desdeCobertura
+      ? this.tablaCasetas?.nativeElement
+      : this.tablaSuperior?.nativeElement;
+    const posicionHorizontal = origen?.scrollLeft ?? 0;
+    if (desdeCobertura) {
+      this.scrollVerticalCobertura = origen?.scrollTop ?? 0;
+    } else {
+      this.scrollVerticalDistribucion = origen?.scrollTop ?? 0;
+    }
+
+    this.mostrarCoberturaConcentracion = !desdeCobertura;
+    this.cdr.detectChanges();
+
+    const destino = desdeCobertura
+      ? this.tablaSuperior?.nativeElement
+      : this.tablaCasetas?.nativeElement;
+    if (destino) {
+      destino.scrollLeft = posicionHorizontal;
+      destino.scrollTop = desdeCobertura
+        ? this.scrollVerticalDistribucion
+        : this.scrollVerticalCobertura;
+    }
   }
 
   get plazaTextoConcentracion(): string {
@@ -6115,6 +6141,9 @@ export class DistribucionControladorComponent
   sincronizarScroll(
     origen: 'superior' | 'casetas'
   ): void {
+
+    // En concentración solo hay una matriz visible; se transfiere la posición al alternar.
+    if (this.modoConcentracion.activo()) return;
 
     const fuente =
       origen === 'superior'

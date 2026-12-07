@@ -4799,3 +4799,158 @@ th.sticky-name{
   .page:not(.modo-concentracion) .normal-action-menu > summary { width: 100%; }
   .page:not(.modo-concentracion) .assignment-cell .location-select { width: 76px; }
 }
+
+
+/* Vista normal: matrices excluyentes y celdas compactas.
+   Las reglas no se aplican en modo concentración. */
+.page:not(.modo-concentracion):not(.normal-coverage-mode) > .coverage-card,
+.page:not(.modo-concentracion).normal-coverage-mode > .agents-card {
+  display: none;
+}
+.page:not(.modo-concentracion).normal-coverage-mode .search-field {
+  display: none;
+}
+.page:not(.modo-concentracion).normal-coverage-mode .filters-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.page:not(.modo-concentracion) .normal-view-toggle {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+.page:not(.modo-concentracion) .normal-view-toggle:hover {
+  background: #dbeafe;
+}
+.page:not(.modo-concentracion) .normal-heading {
+  padding: 12px 16px;
+  gap: 9px;
+}
+.page:not(.modo-concentracion) .normal-actionbar {
+  padding: 7px 16px;
+}
+.page:not(.modo-concentracion) .normal-filter-title {
+  padding-top: 8px;
+}
+.page:not(.modo-concentracion) .filters-grid {
+  padding-block: 6px 8px;
+  gap: 8px;
+}
+.page:not(.modo-concentracion) .week-row {
+  padding-block: 6px 8px;
+}
+.page:not(.modo-concentracion) .agents-card .card-head,
+.page:not(.modo-concentracion) .coverage-card .card-head {
+  padding: 8px 12px;
+  gap: 6px;
+}
+.page:not(.modo-concentracion) .card-head h2 {
+  margin: 0;
+  font-size: .94rem;
+}
+.page:not(.modo-concentracion) .normal-agent-count {
+  font-size: .75rem;
+  font-weight: 700;
+  color: #64748b;
+}
+.page:not(.modo-concentracion) .normal-table-guide {
+  padding: 5px 10px;
+}
+.page:not(.modo-concentracion) .normal-table-guide .legend {
+  gap: 4px;
+}
+.page:not(.modo-concentracion) .normal-table-guide .legend span {
+  padding: 3px 6px;
+  min-height: 20px;
+}
+.page:not(.modo-concentracion) .distribution-table thead th,
+.page:not(.modo-concentracion) .coverage-table thead th {
+  height: 38px;
+  padding: 3px;
+}
+.page:not(.modo-concentracion) .distribution-table tbody td,
+.page:not(.modo-concentracion) .coverage-table tbody td {
+  height: 39px;
+  padding: 3px 4px;
+}
+.page:not(.modo-concentracion) .distribution-table .day-column,
+.page:not(.modo-concentracion) .coverage-table .day-column {
+  width: 108px;
+  min-width: 108px;
+  max-width: 108px;
+}
+.page:not(.modo-concentracion) .distribution-table .sticky-code,
+.page:not(.modo-concentracion) .coverage-table .sticky-code {
+  width: 58px;
+  min-width: 58px;
+  max-width: 58px;
+}
+.page:not(.modo-concentracion) .distribution-table .sticky-name,
+.page:not(.modo-concentracion) .coverage-table .sticky-name {
+  left: 58px;
+  width: 215px;
+  min-width: 215px;
+  max-width: 215px;
+}
+.page:not(.modo-concentracion) .distribution-table .assignment-cell {
+  flex-direction: row;
+  gap: 3px;
+}
+.page:not(.modo-concentracion) .distribution-table .shift-state {
+  min-width: 22px;
+  padding: 0 4px;
+  height: 23px;
+  flex-shrink: 0;
+}
+.page:not(.modo-concentracion) .distribution-table .location-select-wrap {
+  min-width: 0;
+}
+.page:not(.modo-concentracion) .distribution-table .location-select {
+  width: 70px;
+  height: 28px;
+  padding: 2px 3px;
+  font-size: .67rem;
+}
+.page:not(.modo-concentracion) .distribution-table .blocked-location {
+  display: none;
+}
+.page:not(.modo-concentracion) .agents-scroll,
+.page:not(.modo-concentracion) .coverage-scroll {
+  max-height: clamp(300px, 62vh, 780px);
+}
+.page:not(.modo-concentracion) .coverage-card .coverage-head-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+@media (max-width: 800px) {
+  .page:not(.modo-concentracion) .distribution-table .sticky-name,
+  .page:not(.modo-concentracion) .coverage-table .sticky-name {
+    width: 185px;
+    min-width: 185px;
+    max-width: 185px;
+  }
+  .page:not(.modo-concentracion) .agents-card .card-head,
+  .page:not(.modo-concentracion) .coverage-card .card-head {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 480px) {
+  .page:not(.modo-concentracion).normal-coverage-mode .filters-grid {
+    grid-template-columns: 1fr;
+  }
+  .page:not(.modo-concentracion) .distribution-table .sticky-code,
+  .page:not(.modo-concentracion) .coverage-table .sticky-code {
+    width: 46px;
+    min-width: 46px;
+    max-width: 46px;
+  }
+  .page:not(.modo-concentracion) .distribution-table .sticky-name,
+  .page:not(.modo-concentracion) .coverage-table .sticky-name {
+    left: 46px;
+    width: 145px;
+    min-width: 145px;
+    max-width: 145px;
+  }
+}
